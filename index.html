@@ -1,0 +1,3504 @@
+<!DOCTYPE html>
+<html lang="es" data-font-size="md" data-contrast="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Tren de los Nodos — Pilas (LIFO) y Colas (FIFO) en Java</title>
+  <style>
+    /* ==========================================================================
+       SISTEMA DE DISEÑO, VARIABLES Y ACCESIBILIDAD
+       Escala proporcional con rem (16px a 26px) y soporte de Alto Contraste AAA
+       ========================================================================== */
+    :root {
+      /* Paleta ferroviaria moderna (Modo Normal) */
+      --bg-page: #eef4f8;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f6f9fc;
+      --bg-sky-top: #cfe9ff;
+      --bg-sky-bottom: #eef7ff;
+      --bg-ground: #dde7dc;
+      --bg-code: #141c2b;
+      --bg-code-line-active: rgba(255, 209, 64, 0.24);
+      --bg-code-line-visited: rgba(96, 165, 250, 0.12);
+
+      --text-main: #152238;
+      --text-muted: #465770;
+      --text-inverse: #ffffff;
+      --text-code: #e6edf7;
+
+      --border-subtle: #c8d7e6;
+      --border-strong: #8aa4bf;
+
+      --accent-primary: #1d5fd6;
+      --accent-primary-hover: #144bb0;
+      --accent-secondary: #0c7c66;
+      --accent-secondary-hover: #085f4e;
+      --accent-warn: #c76b00;
+      --accent-danger: #c62828;
+      --accent-danger-bg: #ffebee;
+      --accent-success: #1b7f3b;
+      --accent-success-bg: #e7f8ec;
+      --accent-info-bg: #e8f1ff;
+
+      /* Punteros ferroviarios */
+      --ptr-cima: #d9480f;
+      --ptr-cabecera: #0c7c66;
+      --ptr-final: #6b21a8;
+      --ptr-actual: #b45309;
+      --ptr-actual-bg: #fef3c7;
+
+      /* Vías del tren */
+      --rail-metal: #64748b;
+      --rail-shine: #cbd5e1;
+      --sleeper-wood: #7c5233;
+      --buffer-red: #d62828;
+      --buffer-white: #ffffff;
+
+      /* Sintaxis Java */
+      --syn-kw: #ff8c6b;
+      --syn-type: #7dd3fc;
+      --syn-str: #86efac;
+      --syn-num: #fcd34d;
+      --syn-com: #94a3b8;
+      --syn-method: #c4b5fd;
+
+      --shadow-sm: 0 2px 6px rgba(21, 34, 56, 0.08);
+      --shadow-md: 0 6px 18px rgba(21, 34, 56, 0.11);
+      --radius-sm: 0.55rem;
+      --radius-md: 0.85rem;
+      --radius-lg: 1.15rem;
+
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    }
+
+    /* Escala de tamaño de fuente accesible (16px a 26px) */
+    html[data-font-size="sm"] { font-size: 16px; }
+    html[data-font-size="md"] { font-size: 19px; }
+    html[data-font-size="lg"] { font-size: 22px; }
+    html[data-font-size="xl"] { font-size: 26px; }
+
+    /* Modo Alto Contraste (WCAG AAA, óptimo para lectura sin gafas) */
+    html[data-contrast="high"] {
+      --bg-page: #000000;
+      --bg-card: #0a0a0a;
+      --bg-card-alt: #141414;
+      --bg-sky-top: #000000;
+      --bg-sky-bottom: #0d0d0d;
+      --bg-ground: #161616;
+      --bg-code: #000000;
+      --bg-code-line-active: rgba(255, 230, 0, 0.34);
+      --bg-code-line-visited: rgba(0, 240, 255, 0.16);
+
+      --text-main: #ffffff;
+      --text-muted: #e5e5e5;
+      --text-inverse: #000000;
+      --text-code: #ffffff;
+
+      --border-subtle: #ffffff;
+      --border-strong: #ffe600;
+
+      --accent-primary: #ffe600;
+      --accent-primary-hover: #fff166;
+      --accent-secondary: #00f0ff;
+      --accent-secondary-hover: #70f7ff;
+      --accent-warn: #ffb700;
+      --accent-danger: #ff5c77;
+      --accent-danger-bg: #2b0008;
+      --accent-success: #5dff7a;
+      --accent-success-bg: #002909;
+      --accent-info-bg: #001c33;
+
+      --ptr-cima: #ffe600;
+      --ptr-cabecera: #5dff7a;
+      --ptr-final: #00f0ff;
+      --ptr-actual: #000000;
+      --ptr-actual-bg: #ffe600;
+
+      --rail-metal: #ffffff;
+      --rail-shine: #ffe600;
+      --sleeper-wood: #a3a3a3;
+      --buffer-red: #ff3b5c;
+      --buffer-white: #ffffff;
+
+      --syn-kw: #ffe600;
+      --syn-type: #00f0ff;
+      --syn-str: #5dff7a;
+      --syn-num: #ff99ff;
+      --syn-com: #cccccc;
+      --syn-method: #ffb84d;
+
+      --shadow-sm: none;
+      --shadow-md: none;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Enlace de salto para teclado */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      padding: 0.6rem 1rem;
+      font-weight: 700;
+      z-index: 9999;
+    }
+    .skip-link:focus {
+      left: 0.5rem;
+      top: 0.5rem;
+    }
+
+    /* Foco accesible visible en todos los elementos interactivos */
+    button:focus-visible,
+    input:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 3px solid var(--accent-warn);
+      outline-offset: 2px;
+    }
+    html[data-contrast="high"] button:focus-visible,
+    html[data-contrast="high"] input:focus-visible {
+      outline: 4px solid #ffe600;
+      outline-offset: 3px;
+    }
+
+    /* ==========================================================================
+       BARRA SUPERIOR PERMANENTE (ACCESIBILIDAD, MODOS Y HUD)
+       ========================================================================== */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg-card);
+      border-bottom: 2px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      padding: 0.6rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .brand-icon {
+      width: 2.2rem;
+      height: 2.2rem;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      border-radius: var(--radius-sm);
+      font-size: 1.3rem;
+      border: 2px solid transparent;
+    }
+    html[data-contrast="high"] .brand-icon {
+      border-color: #ffe600;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .top-controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Selector de Modo (Laboratorio / Misiones) */
+    .mode-switcher {
+      display: inline-flex;
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.2rem;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .mode-btn {
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0.4rem 0.75rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+    }
+    .mode-btn:hover {
+      background: var(--accent-info-bg);
+    }
+    .mode-btn[aria-pressed="true"] {
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+    }
+
+    /* HUD de Vidas, Puntos y Racha */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.32rem 0.65rem;
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .hud-lives {
+      letter-spacing: 0.08rem;
+    }
+    .hud-lives.shake {
+      animation: hudShake 0.45s ease;
+    }
+    @keyframes hudShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* Controles de Accesibilidad (A-, A, A+, A++, Alto Contraste, Sonido) */
+    .a11y-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .font-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .a11y-btn {
+      font-family: var(--font-sans);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.38rem 0.62rem;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 2.3rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    .font-group .a11y-btn {
+      border: none;
+      border-right: 1px solid var(--border-subtle);
+      border-radius: 0;
+      min-width: 2.4rem;
+      padding: 0.35rem 0.5rem;
+    }
+    .font-group .a11y-btn:last-child {
+      border-right: none;
+    }
+    .a11y-btn:hover {
+      background: var(--accent-info-bg);
+    }
+    .a11y-btn[aria-pressed="true"] {
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+    }
+    html[data-contrast="high"] .a11y-btn:hover {
+      background: #2b2b2b;
+      color: #ffe600;
+    }
+    html[data-contrast="high"] .a11y-btn[aria-pressed="true"] {
+      background: #ffe600;
+      color: #000000;
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL Y GRID ADAPTABLE
+       Con fuentes grandes (A+ / A++), pasa a 1 columna amplia para evitar
+       cualquier solapamiento o compresión.
+       ========================================================================== */
+    .main-layout {
+      width: 100%;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 0.9rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(360px, 0.92fr);
+      gap: 0.95rem;
+      align-items: start;
+      flex: 1;
+    }
+    html[data-font-size="lg"] .main-layout,
+    html[data-font-size="xl"] .main-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (max-width: 1120px) {
+      .main-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .col-primary,
+    .col-code {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 0.9rem;
+      min-width: 0;
+    }
+
+    /* ==========================================================================
+       SELECTOR DE ESTRUCTURA (SANDBOX) Y PANEL DE MISIONES
+       ========================================================================== */
+    .structure-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+      gap: 0.6rem;
+    }
+    .struct-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.2rem;
+      padding: 0.7rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
+    }
+    .struct-tab:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-primary);
+    }
+    .struct-tab[aria-pressed="true"] {
+      background: var(--accent-info-bg);
+      border-color: var(--accent-primary);
+      box-shadow: inset 0 0 0 1px var(--accent-primary);
+    }
+    .struct-tab-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .struct-tab-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Panel de Campaña de Misiones */
+    .mission-panel {
+      border-left: 6px solid var(--accent-primary);
+    }
+    .mission-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .mission-title-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .mission-badge {
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.22rem 0.55rem;
+      border-radius: 999px;
+    }
+    .mission-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+    .mission-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      align-items: center;
+    }
+    .mission-pill {
+      min-width: 2.3rem;
+      min-height: 2.1rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mission-pill.active {
+      border-color: var(--accent-primary);
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+    }
+    .mission-pill.completed {
+      border-color: var(--accent-success);
+      background: var(--accent-success-bg);
+      color: var(--accent-success);
+    }
+    .mission-pill.completed.active {
+      background: var(--accent-success);
+      color: var(--text-inverse);
+    }
+    .mission-pill:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .station-master-box {
+      display: flex;
+      gap: 0.7rem;
+      align-items: flex-start;
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.7rem 0.85rem;
+      margin-bottom: 0.65rem;
+    }
+    .station-master-avatar {
+      font-size: 1.85rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .station-master-text {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+    .mission-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.38rem;
+    }
+    .mission-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+      padding: 0.35rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+    }
+    .mission-step.done {
+      background: var(--accent-success-bg);
+      border-color: var(--accent-success);
+      font-weight: 700;
+    }
+    .mission-step.current {
+      border: 2px solid var(--accent-primary);
+      background: var(--accent-info-bg);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       ESCENARIO FERROVIARIO ("EL TREN DE LOS NODOS")
+       Todas las cotas verticales están en rem para alinearse con exactitud
+       desde 16px hasta 26px.
+       ========================================================================== */
+    .railway-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .railway-header {
+      padding: 0.65rem 0.95rem;
+      background: var(--bg-card-alt);
+      border-bottom: 2px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .station-tag {
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .station-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .mini-btn {
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.3rem 0.6rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .mini-btn:hover:not(:disabled) {
+      border-color: var(--accent-primary);
+    }
+    .mini-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .mini-btn[aria-pressed="true"] {
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      border-color: var(--accent-primary);
+    }
+
+    /* Banda del Inspector en vivo */
+    .inspector-banner {
+      padding: 0.5rem 0.95rem;
+      background: var(--bg-sky-top);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      min-height: 2.6rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .inspector-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+    .inspector-pill.scanning {
+      background: var(--ptr-actual-bg);
+      color: var(--ptr-actual);
+      border-color: var(--ptr-actual);
+    }
+
+    /* Área visual de las vías */
+    .track-viewport {
+      position: relative;
+      background: linear-gradient(180deg, var(--bg-sky-top) 0%, var(--bg-sky-bottom) 66%, var(--bg-ground) 66%, var(--bg-ground) 100%);
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 0.85rem 1rem 1rem;
+      min-height: 15.2rem;
+      display: flex;
+      align-items: center;
+    }
+
+    .station-backdrop {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.24;
+      background-image:
+        radial-gradient(circle at 12% 22%, #ffffff 0 1.4rem, transparent 1.5rem),
+        radial-gradient(circle at 17% 20%, #ffffff 0 1.8rem, transparent 1.9rem),
+        radial-gradient(circle at 80% 18%, #ffffff 0 1.5rem, transparent 1.6rem);
+    }
+    html[data-contrast="high"] .station-backdrop {
+      display: none;
+    }
+
+    .track-scene {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+      min-width: 100%;
+      padding: 0 0.5rem;
+      z-index: 2;
+    }
+
+    /* Rieles y traviesas horizontales continuas (alineadas a 9.8rem) */
+    .rail-bed {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 9.8rem;
+      height: 1.05rem;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .rail-steel {
+      height: 0.34rem;
+      background: linear-gradient(180deg, var(--rail-shine), var(--rail-metal));
+      border-radius: 2px;
+      margin-bottom: 0.14rem;
+    }
+    .rail-sleepers {
+      height: 0.45rem;
+      background-image: repeating-linear-gradient(
+        90deg,
+        var(--sleeper-wood) 0,
+        var(--sleeper-wood) 0.9rem,
+        transparent 0.9rem,
+        transparent 1.85rem
+      );
+      opacity: 0.85;
+    }
+
+    /* Locomotora / Semáforo de entrada-salida */
+    .track-anchor {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      margin-right: 0.7rem;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+    .anchor-spacer-top {
+      height: 4.1rem;
+      display: flex;
+      align-items: flex-end;
+      padding-bottom: 0.3rem;
+    }
+    .anchor-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.16rem 0.48rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      white-space: nowrap;
+    }
+    .locomotive-box {
+      width: 5.5rem;
+      height: 5.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+    }
+    .locomotive-svg {
+      width: 5.3rem;
+      height: 5.3rem;
+      display: block;
+    }
+    html[data-contrast="high"] .locomotive-svg rect,
+    html[data-contrast="high"] .locomotive-svg circle {
+      stroke: #ffffff;
+    }
+
+    /* Cadena de Vagones */
+    .wagons-chain {
+      display: inline-flex;
+      align-items: flex-start;
+      z-index: 2;
+    }
+
+    /* Columna de cada vagón con carriles dedicados arriba y abajo */
+    .node-unit {
+      display: inline-flex;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+    .wagon-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 7.4rem;
+      position: relative;
+    }
+
+    /* Carril superior: Inspector actual + puntero cima/cabecera */
+    .ptr-lane-top {
+      height: 4.1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.22rem;
+      padding-bottom: 0.25rem;
+      width: 100%;
+    }
+
+    /* Carril inferior: puntero finalCola */
+    .ptr-lane-bottom {
+      min-height: 2.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 0.85rem;
+      width: 100%;
+    }
+
+    /* Etiquetas de punteros dinámicos */
+    .ptr-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.16rem 0.5rem;
+      border-radius: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+      animation: ptrPop 0.28s ease-out;
+      border: 2px solid transparent;
+    }
+    .ptr-badge.cima { background: var(--ptr-cima); }
+    .ptr-badge.cabecera { background: var(--ptr-cabecera); }
+    .ptr-badge.finalCola { background: var(--ptr-final); }
+    .ptr-badge.actual {
+      background: var(--ptr-actual-bg);
+      color: var(--ptr-actual);
+      border-color: var(--ptr-actual);
+      animation: inspectorBounce 0.5s ease-in-out infinite alternate;
+    }
+    html[data-contrast="high"] .ptr-badge.cima,
+    html[data-contrast="high"] .ptr-badge.cabecera,
+    html[data-contrast="high"] .ptr-badge.finalCola {
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    @keyframes ptrPop {
+      0% { transform: scale(0.75) translateY(-4px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes inspectorBounce {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-3px); }
+    }
+
+    /* Cuerpo ilustrado del Vagón (Nodo) */
+    .wagon-body {
+      width: 6.7rem;
+      height: 4.95rem;
+      border-radius: 0.75rem 0.75rem 0.35rem 0.35rem;
+      border: 3px solid #1e293b;
+      background: var(--wagon-bg, #2563eb);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      position: relative;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    html[data-contrast="high"] .wagon-body {
+      background: #000000 !important;
+      color: #ffffff !important;
+      border: 3px solid #ffffff;
+    }
+
+    /* Colores ferroviarios */
+    .wagon-c0 { --wagon-bg: #2563eb; }
+    .wagon-c1 { --wagon-bg: #0f766e; }
+    .wagon-c2 { --wagon-bg: #c2410c; }
+    .wagon-c3 { --wagon-bg: #6d28d9; }
+    .wagon-c4 { --wagon-bg: #0369a1; }
+    .wagon-c5 { --wagon-bg: #b45309; }
+
+    .wagon-roof {
+      background: rgba(0, 0, 0, 0.22);
+      padding: 0.16rem 0.45rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    }
+    html[data-contrast="high"] .wagon-roof {
+      background: #1a1a1a;
+      color: #00f0ff;
+      border-bottom-color: #ffffff;
+    }
+
+    .wagon-cargo {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.15rem 0.35rem;
+    }
+    .wagon-dato-label {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+      font-family: var(--font-mono);
+    }
+    .wagon-dato-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.05;
+      font-family: var(--font-mono);
+    }
+
+    /* Chasis y ruedas del vagón */
+    .wagon-wheels {
+      width: 5.5rem;
+      height: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: -0.2rem;
+      z-index: 3;
+    }
+    .wheel {
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 50%;
+      background: #334155;
+      border: 3px solid #cbd5e1;
+      box-shadow: inset 0 0 0 2px #0f172a;
+    }
+    html[data-contrast="high"] .wheel {
+      background: #000000;
+      border-color: #ffe600;
+      box-shadow: none;
+    }
+
+    /* Estados animados del vagón */
+    .wagon-body.is-inspecting {
+      transform: translateY(-0.35rem) scale(1.05);
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.55);
+    }
+    html[data-contrast="high"] .wagon-body.is-inspecting {
+      border-color: #ffe600;
+      box-shadow: 0 0 0 4px #ffe600;
+    }
+
+    .wagon-body.is-found {
+      transform: translateY(-0.4rem) scale(1.07);
+      border-color: #4ade80;
+      box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.55);
+    }
+    html[data-contrast="high"] .wagon-body.is-found {
+      border-color: #5dff7a;
+      box-shadow: 0 0 0 5px #5dff7a;
+    }
+
+    .wagon-body.is-peeking {
+      animation: peekPulse 0.65s ease;
+    }
+    @keyframes peekPulse {
+      0% { transform: scale(1); }
+      40% { transform: translateY(-0.4rem) scale(1.08); box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.55); }
+      100% { transform: scale(1); }
+    }
+
+    .node-unit.anim-enter-stack {
+      animation: enterFromTopLeft 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .node-unit.anim-enter-queue {
+      animation: enterFromRight 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .node-unit.anim-exit-stack {
+      animation: exitToTopLeft 0.48s ease-in forwards;
+    }
+    .node-unit.anim-exit-queue {
+      animation: exitToLeft 0.48s ease-in forwards;
+    }
+
+    @keyframes enterFromTopLeft {
+      0% { opacity: 0; transform: translate(-1.8rem, -2rem) scale(0.82); }
+      100% { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+    @keyframes enterFromRight {
+      0% { opacity: 0; transform: translateX(2.4rem) scale(0.88); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes exitToTopLeft {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-1.6rem, -2.5rem) scale(0.8); }
+    }
+    @keyframes exitToLeft {
+      0% { opacity: 1; transform: translateX(0); }
+      100% { opacity: 0; transform: translateX(-3rem); }
+    }
+
+    /* Enganche visual (siguiente ->) */
+    .coupler {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 5.65rem;
+      width: 3.1rem;
+      flex-shrink: 0;
+    }
+    .coupler-label {
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-bottom: 0.1rem;
+      background: var(--bg-card);
+      padding: 0.04rem 0.25rem;
+      border-radius: 0.25rem;
+      border: 1px solid var(--border-subtle);
+    }
+    .coupler-arrow {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      justify-content: center;
+    }
+    .coupler-chain {
+      height: 0.28rem;
+      flex: 1;
+      background: repeating-linear-gradient(90deg, var(--text-main) 0 0.35rem, transparent 0.35rem 0.52rem);
+    }
+    .coupler-head {
+      width: 0;
+      height: 0;
+      border-top: 0.42rem solid transparent;
+      border-bottom: 0.42rem solid transparent;
+      border-left: 0.65rem solid var(--text-main);
+    }
+    .coupler.is-active .coupler-chain {
+      background: var(--accent-warn);
+    }
+    .coupler.is-active .coupler-head {
+      border-left-color: var(--accent-warn);
+    }
+
+    /* Señal de Vía Muerta (null) */
+    .null-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 6.2rem;
+      flex-shrink: 0;
+    }
+    .null-bumper {
+      width: 5.2rem;
+      height: 5.7rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+    }
+    .null-sign {
+      background: var(--buffer-red);
+      color: var(--buffer-white);
+      border: 3px solid var(--buffer-white);
+      outline: 2px solid var(--buffer-red);
+      border-radius: 0.45rem;
+      padding: 0.25rem 0.65rem;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.95rem;
+      margin-bottom: 0.35rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease;
+    }
+    html[data-contrast="high"] .null-sign {
+      background: #000000;
+      color: #ff5c77;
+      border-color: #ff5c77;
+      outline-color: #ffffff;
+    }
+    .null-stop-block {
+      width: 3.6rem;
+      height: 1.55rem;
+      border-radius: 0.3rem 0.3rem 0 0;
+      border: 2px solid #1e293b;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--buffer-red) 0,
+        var(--buffer-red) 0.42rem,
+        var(--buffer-white) 0.42rem,
+        var(--buffer-white) 0.84rem
+      );
+    }
+    .null-column.is-hit .null-sign {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 5px rgba(214, 40, 40, 0.35);
+    }
+
+    /* ==========================================================================
+       ALERTA EDUCATIVA / EXPLICACIÓN DE ERRORES
+       ========================================================================== */
+    .feedback-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-md);
+      border: 2px solid transparent;
+      font-size: 0.9rem;
+      animation: fadeSlide 0.25s ease;
+    }
+    .feedback-banner.visible {
+      display: flex;
+    }
+    .feedback-banner.error {
+      background: var(--accent-danger-bg);
+      border-color: var(--accent-danger);
+      color: var(--text-main);
+    }
+    .feedback-banner.success {
+      background: var(--accent-success-bg);
+      border-color: var(--accent-success);
+      color: var(--text-main);
+    }
+    .feedback-banner.info {
+      background: var(--accent-info-bg);
+      border-color: var(--accent-primary);
+      color: var(--text-main);
+    }
+    .feedback-icon {
+      font-size: 1.35rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .feedback-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .feedback-title {
+      font-weight: 800;
+      margin: 0 0 0.15rem 0;
+    }
+    .feedback-msg {
+      margin: 0;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       PANEL DE OPERACIONES JAVA (CONTROLES)
+       ========================================================================== */
+    .controls-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.7rem;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .value-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.65rem 0.75rem;
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      margin-bottom: 0.75rem;
+    }
+    .input-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .input-group label {
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+    .num-input {
+      width: 5.8rem;
+      padding: 0.42rem 0.55rem;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 800;
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      color: var(--text-main);
+      text-align: center;
+    }
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .chip-btn {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 0.3rem 0.52rem;
+      border-radius: 999px;
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .chip-btn:hover {
+      border-color: var(--accent-primary);
+      background: var(--accent-info-bg);
+    }
+
+    .ops-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+      gap: 0.55rem;
+    }
+    .op-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.15rem;
+      padding: 0.65rem 0.78rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      font: inherit;
+      text-align: left;
+      transition: transform 0.1s, background 0.15s, border-color 0.15s;
+    }
+    .op-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: var(--accent-info-bg);
+      border-color: var(--accent-primary);
+    }
+    .op-btn:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+    .op-btn.primary {
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      border-color: var(--accent-primary);
+    }
+    .op-btn.primary:hover:not(:disabled) {
+      background: var(--accent-primary-hover);
+      color: var(--text-inverse);
+    }
+    .op-btn.secondary {
+      border-color: var(--accent-secondary);
+    }
+    .op-btn.danger-outline {
+      border-color: var(--accent-danger);
+    }
+    .op-sig {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.94rem;
+    }
+    .op-desc {
+      font-size: 0.74rem;
+      opacity: 0.9;
+    }
+
+    /* Consola de Retorno en vivo */
+    .console-card {
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.7rem 0.85rem;
+      margin-top: 0.75rem;
+    }
+    .console-latest {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .console-call {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .console-return {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 900;
+      padding: 0.22rem 0.65rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--accent-primary);
+    }
+    .console-history {
+      margin: 0.45rem 0 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.22rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       PANEL DE CÓDIGO JAVA EN VIVO Y EXPLICACIÓN DE MEMORIA
+       ========================================================================== */
+    .code-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .code-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .code-tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .code-tab {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 0.35rem 0.68rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-subtle);
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .code-tab[aria-pressed="true"] {
+      background: var(--bg-code);
+      color: #ffffff;
+      border-color: var(--accent-primary);
+    }
+    html[data-contrast="high"] .code-tab[aria-pressed="true"] {
+      background: #ffe600;
+      color: #000000;
+    }
+
+    /* Explicación de memoria en español claro */
+    .memory-explainer {
+      background: var(--accent-info-bg);
+      border: 2px solid var(--accent-primary);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.8rem;
+    }
+    .memory-explainer-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-primary);
+      margin: 0 0 0.2rem 0;
+    }
+    .memory-explainer-text {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .memory-explainer-text code {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      padding: 0.06rem 0.3rem;
+      border-radius: 0.25rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Visor de código Java con resaltado línea por línea */
+    .code-viewer {
+      background: var(--bg-code);
+      color: var(--text-code);
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-subtle);
+      padding: 0.55rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 31rem;
+      overflow-y: auto;
+    }
+    html[data-font-size="lg"] .code-viewer,
+    html[data-font-size="xl"] .code-viewer {
+      max-height: none;
+    }
+    .code-line {
+      display: flex;
+      align-items: baseline;
+      padding: 0.08rem 0.75rem 0.08rem 0.4rem;
+      border-left: 4px solid transparent;
+      transition: background 0.18s ease, border-color 0.18s ease;
+      white-space: pre;
+    }
+    .code-line.is-visited {
+      background: var(--bg-code-line-visited);
+    }
+    .code-line.is-active {
+      background: var(--bg-code-line-active);
+      border-left-color: #fbbf24;
+      font-weight: 700;
+    }
+    html[data-contrast="high"] .code-line.is-active {
+      border-left-color: #ffe600;
+      outline: 1px solid #ffe600;
+    }
+    .line-num {
+      width: 2.1rem;
+      flex-shrink: 0;
+      text-align: right;
+      padding-right: 0.65rem;
+      color: #64748b;
+      user-select: none;
+      font-size: 0.74rem;
+    }
+    html[data-contrast="high"] .line-num {
+      color: #cccccc;
+    }
+    .line-arrow {
+      width: 1.05rem;
+      flex-shrink: 0;
+      color: #fbbf24;
+      font-weight: 900;
+      user-select: none;
+    }
+    .line-code {
+      flex: 1;
+    }
+
+    /* Clases de sintaxis Java */
+    .kw { color: var(--syn-kw); font-weight: 700; }
+    .ty { color: var(--syn-type); }
+    .st { color: var(--syn-str); }
+    .nm { color: var(--syn-num); }
+    .cm { color: var(--syn-com); font-style: italic; }
+    .mt { color: var(--syn-method); }
+
+    /* ==========================================================================
+       MODALES (GAME OVER, MISIÓN COMPLETADA, VICTORIA FINAL)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 32, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 500;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      background: var(--bg-card);
+      border: 3px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      max-width: 32rem;
+      width: 100%;
+      padding: 1.35rem;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      animation: modalIn 0.25s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-emoji {
+      font-size: 2.8rem;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+    .modal-title {
+      margin: 0 0 0.45rem 0;
+      font-size: 1.3rem;
+      font-weight: 900;
+    }
+    .modal-text {
+      margin: 0 0 0.85rem 0;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+    }
+    .modal-tip {
+      background: var(--bg-card-alt);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.65rem 0.8rem;
+      font-size: 0.86rem;
+      text-align: left;
+      margin-bottom: 1rem;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.55rem;
+    }
+    .modal-btn {
+      font: inherit;
+      font-weight: 800;
+      font-size: 0.94rem;
+      padding: 0.6rem 1.15rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--accent-primary);
+      background: var(--accent-primary);
+      color: var(--text-inverse);
+      cursor: pointer;
+    }
+    .modal-btn.secondary {
+      background: var(--bg-card-alt);
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+    .modal-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+  </style>
+</head>
+<body>
+  <a href="#zona-juego" class="skip-link">Saltar a la zona de juego</a>
+
+  <!-- ========================================================================
+       BARRA SUPERIOR PERMANENTE: MARCA, MODOS, VIDAS Y ACCESIBILIDAD
+       ======================================================================== -->
+  <header class="top-bar" role="banner">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">🚂</div>
+      <div>
+        <h1 class="brand-title">El Tren de los Nodos</h1>
+        <div class="brand-sub">Pilas (LIFO) y Colas (FIFO) en Java</div>
+      </div>
+    </div>
+
+    <div class="top-controls-group">
+      <!-- Selector de Modo de Juego -->
+      <nav class="mode-switcher" aria-label="Modo de juego">
+        <button type="button" class="mode-btn" id="btn-mode-sandbox" aria-pressed="true">
+          🧪 Laboratorio Libre
+        </button>
+        <button type="button" class="mode-btn" id="btn-mode-missions" aria-pressed="false">
+          🎯 Misiones (<span id="missions-progress-count">0</span>/8)
+        </button>
+      </nav>
+
+      <!-- Marcadores de Vidas, Puntos y Racha -->
+      <div class="hud-bar" aria-label="Estado del jugador">
+        <div class="hud-pill hud-lives" id="hud-lives" title="Vidas restantes" aria-live="polite">
+          ❤️❤️❤️
+        </div>
+        <div class="hud-pill" title="Puntuación total">
+          ⭐ <span id="hud-score">0</span> pts
+        </div>
+        <div class="hud-pill" title="Racha de aciertos">
+          🔥 <span id="hud-streak">0</span>
+        </div>
+      </div>
+
+      <!-- Controles de Accesibilidad -->
+      <div class="a11y-bar" role="group" aria-label="Controles de accesibilidad y sonido">
+        <div class="font-group" role="group" aria-label="Tamaño de fuente">
+          <button type="button" class="a11y-btn" data-font="sm" aria-pressed="false" title="Letra 16px">A-</button>
+          <button type="button" class="a11y-btn" data-font="md" aria-pressed="true" title="Letra 19px">A</button>
+          <button type="button" class="a11y-btn" data-font="lg" aria-pressed="false" title="Letra 22px">A+</button>
+          <button type="button" class="a11y-btn" data-font="xl" aria-pressed="false" title="Letra 26px">A++</button>
+        </div>
+        <button type="button" class="a11y-btn" id="btn-contrast" aria-pressed="false" title="Activar o desactivar alto contraste">
+          ◐ Alto Contraste
+        </button>
+        <button type="button" class="a11y-btn" id="btn-sound" aria-pressed="true" title="Activar o silenciar efectos de sonido">
+          🔊 Sonido
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Región aria-live para lectores de pantalla -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       ZONA PRINCIPAL: VÍAS + CONTROLES + PANEL DE CÓDIGO JAVA EN VIVO
+       ======================================================================== -->
+  <main id="zona-juego" class="main-layout">
+    <!-- COLUMNA PRIMARIA -->
+    <section class="col-primary" aria-label="Estación ferroviaria y controles">
+
+      <!-- Selector de estructura (solo visible en Laboratorio Libre) -->
+      <div class="card" id="sandbox-selector-card">
+        <div class="structure-tabs" role="group" aria-label="Tipo de estructura de datos">
+          <button type="button" class="struct-tab" id="btn-struct-stack" aria-pressed="true">
+            <span class="struct-tab-title">🧱 Pila — IntegerStack (LIFO)</span>
+            <span class="struct-tab-desc">Vía muerta: solo se engancha y desengancha por la <strong>cima</strong>.</span>
+          </button>
+          <button type="button" class="struct-tab" id="btn-struct-queue" aria-pressed="false">
+            <span class="struct-tab-title">🚦 Cola — IntegerQueue (FIFO)</span>
+            <span class="struct-tab-desc">Vía de paso: salen por <strong>cabecera</strong> y entran por <strong>finalCola</strong>.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panel de Campaña de Misiones (solo visible en Modo Misiones) -->
+      <div class="card mission-panel" id="mission-panel" hidden>
+        <div class="mission-header">
+          <div class="mission-title-wrap">
+            <span class="mission-badge" id="mission-badge">Misión 1 de 8</span>
+            <h2 class="mission-title" id="mission-title">Primer Despacho en Vía Muerta</h2>
+          </div>
+          <div class="station-controls">
+            <button type="button" class="mini-btn" id="btn-reset-mission">↺ Reiniciar misión</button>
+            <button type="button" class="mini-btn" id="btn-unlock-all" aria-pressed="false" title="Desbloquear todas las misiones para práctica libre o docencia">🔓 Ver todas</button>
+          </div>
+        </div>
+
+        <div class="mission-pills" id="mission-pills" role="group" aria-label="Selector de misiones"></div>
+
+        <div class="station-master-box">
+          <div class="station-master-avatar" aria-hidden="true">🧑‍✈️</div>
+          <p class="station-master-text" id="mission-brief"></p>
+        </div>
+
+        <ul class="mission-steps" id="mission-steps" aria-label="Pasos de la misión"></ul>
+      </div>
+
+      <!-- ESCENARIO FERROVIARIO -->
+      <div class="card railway-card">
+        <div class="railway-header">
+          <div class="station-tag" id="station-tag">
+            🏗️ Estación Terminal · Vía Muerta (Pila LIFO)
+          </div>
+          <div class="station-controls">
+            <button type="button" class="mini-btn" id="btn-speed" aria-pressed="false" title="Alternar entre velocidad normal y paso lento didáctico">
+              🐢 Paso lento: OFF
+            </button>
+            <button type="button" class="mini-btn" id="btn-clear-track" title="Vaciar todos los vagones de la vía">
+              🧹 Vaciar vía
+            </button>
+          </div>
+        </div>
+
+        <div class="inspector-banner">
+          <span id="stage-status-text">Estación lista. Pulsa una operación Java para ver moverse los nodos.</span>
+          <span class="inspector-pill" id="inspector-pill">🔍 Nodo actual: en reposo</span>
+        </div>
+
+        <div class="track-viewport" id="track-viewport" aria-label="Visualización del tren de nodos">
+          <div class="station-backdrop" aria-hidden="true"></div>
+          <div class="track-scene" id="track-scene">
+            <div class="rail-bed" aria-hidden="true">
+              <div class="rail-steel"></div>
+              <div class="rail-sleepers"></div>
+            </div>
+
+            <!-- Ancla izquierda: Locomotora en Pila o Semáforo de Salida en Cola -->
+            <div class="track-anchor" id="track-anchor"></div>
+
+            <!-- Cadena de Vagones + Señal null -->
+            <div class="wagons-chain" id="wagons-chain"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner de retroalimentación amigable (aciertos / errores Java) -->
+      <div class="feedback-banner" id="feedback-banner" role="alert">
+        <div class="feedback-icon" id="feedback-icon" aria-hidden="true">💡</div>
+        <div class="feedback-body">
+          <p class="feedback-title" id="feedback-title"></p>
+          <p class="feedback-msg" id="feedback-msg"></p>
+        </div>
+      </div>
+
+      <!-- PANEL DE CONTROLES JAVA -->
+      <div class="card">
+        <div class="controls-header">
+          <h2 class="section-title" id="controls-heading">🕹️ Panel de Operaciones — IntegerStack</h2>
+          <span class="mini-btn" style="cursor:default;border-style:dashed;" id="train-count-badge">Vagones en vía: 0</span>
+        </div>
+
+        <!-- Barra de entrada numérica para push/insert y search -->
+        <div class="value-toolbar">
+          <div class="input-group">
+            <label for="input-valor">Carga (<code>Integer i</code>):</label>
+            <input type="number" id="input-valor" class="num-input" value="10" min="-999" max="999" step="1" />
+          </div>
+          <div class="quick-chips" aria-label="Valores rápidos">
+            <button type="button" class="chip-btn" data-val="10">10</button>
+            <button type="button" class="chip-btn" data-val="20">20</button>
+            <button type="button" class="chip-btn" data-val="30">30</button>
+            <button type="button" class="chip-btn" data-val="100">100</button>
+            <button type="button" class="chip-btn" data-val="200">200</button>
+            <button type="button" class="chip-btn" id="btn-random-val" title="Generar número aleatorio">🎲 Azar</button>
+          </div>
+        </div>
+
+        <!-- Botones dinámicos de operaciones (se actualizan según Pila o Cola) -->
+        <div class="ops-grid" id="ops-grid"></div>
+
+        <!-- Consola de Retorno Java -->
+        <div class="console-card" aria-label="Consola de retorno de métodos Java">
+          <div class="console-latest">
+            <span class="console-call" id="console-call">Esperando llamada Java…</span>
+            <span class="console-return" id="console-return">Retorno: —</span>
+          </div>
+          <ul class="console-history" id="console-history"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA DE CÓDIGO JAVA EN VIVO -->
+    <aside class="col-code" aria-label="Panel de aprendizaje de código Java en vivo">
+      <div class="card code-panel">
+        <div class="code-tabs">
+          <h2 class="section-title">☕ Código Java en Vivo</h2>
+          <div class="code-tab-group" role="group" aria-label="Archivo Java mostrado">
+            <button type="button" class="code-tab" id="tab-code-struct" aria-pressed="true">IntegerStack.java</button>
+            <button type="button" class="code-tab" id="tab-code-nodo" aria-pressed="false">Nodo.java</button>
+          </div>
+        </div>
+
+        <div class="memory-explainer" aria-live="polite">
+          <p class="memory-explainer-title">🧠 ¿Qué ocurre en memoria?</p>
+          <p class="memory-explainer-text" id="memory-explainer-text">
+            Al iniciar, tienes 2 vagones de ejemplo en la vía. Prueba a pulsar <code>push(i)</code>, <code>pop()</code> o <code>size()</code> para ver ejecutarse el código Java línea a línea.
+          </p>
+        </div>
+
+        <div class="code-viewer" id="code-viewer" tabindex="0" aria-label="Código fuente Java con resaltado en tiempo real"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ========================================================================
+       MODAL UNIVERSAL (GAME OVER, MISIÓN COMPLETADA, CAMPAÑA COMPLETADA)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <div class="modal-emoji" id="modal-emoji" aria-hidden="true">🎉</div>
+      <h2 class="modal-title" id="modal-title">¡Misión completada!</h2>
+      <p class="modal-text" id="modal-text"></p>
+      <div class="modal-tip" id="modal-tip"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ========================================================================
+       EL TREN DE LOS NODOS — LÓGICA PRINCIPAL
+       Juego educativo autocontenido sobre Pilas (LIFO) y Colas (FIFO) en Java
+       ======================================================================== */
+    (() => {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. MOTOR DE AUDIO SINTETIZADO (WEB AUDIO API, SIN ARCHIVOS EXTERNOS)
+         ---------------------------------------------------------------------- */
+      const SoundFX = (() => {
+        let ctx = null;
+        let enabled = true;
+
+        function ensureCtx() {
+          if (!enabled) return null;
+          if (!ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) ctx = new AudioCtx();
+          }
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function tone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        return {
+          setEnabled(val) { enabled = !!val; },
+          isEnabled() { return enabled; },
+          // Acople metálico de vagón
+          couple() {
+            tone(140, 0.12, 'triangle', 0.18, 0);
+            tone(520, 0.09, 'sine', 0.12, 0.06);
+            tone(660, 0.14, 'triangle', 0.11, 0.11);
+          },
+          // Desacople de vagón
+          uncouple() {
+            tone(480, 0.1, 'triangle', 0.13, 0);
+            tone(310, 0.15, 'sine', 0.12, 0.08);
+          },
+          // Paso del inspector en bucle while
+          step(index = 0) {
+            const base = 360 + Math.min(index, 10) * 38;
+            tone(base, 0.09, 'sine', 0.11, 0);
+          },
+          // Consulta o lectura exitosa
+          chime() {
+            tone(523.25, 0.11, 'sine', 0.12, 0);
+            tone(659.25, 0.18, 'sine', 0.12, 0.09);
+          },
+          // Acierto / misión completada
+          victory() {
+            tone(523.25, 0.12, 'triangle', 0.14, 0);
+            tone(659.25, 0.12, 'triangle', 0.14, 0.1);
+            tone(783.99, 0.14, 'triangle', 0.14, 0.2);
+            tone(1046.5, 0.28, 'triangle', 0.15, 0.31);
+          },
+          // Error / bocina de estación
+          error() {
+            tone(185, 0.18, 'sawtooth', 0.11, 0);
+            tone(145, 0.26, 'sawtooth', 0.11, 0.16);
+          }
+        };
+      })();
+
+      /* ----------------------------------------------------------------------
+         2. CÓDIGO JAVA REAL CON ETIQUETAS DE LÍNEA PARA RESALTADO EN VIVO
+         ---------------------------------------------------------------------- */
+      const JAVA_FILES = {
+        nodo: [
+          { id: 'n1', code: 'public class Nodo {' },
+          { id: 'n2', code: '    Integer dato;' },
+          { id: 'n3', code: '    Nodo siguiente;' },
+          { id: 'n4', code: '' },
+          { id: 'n5', code: '    public Nodo(Integer dato, Nodo siguiente) {' },
+          { id: 'n6', code: '        this.dato = dato;' },
+          { id: 'n7', code: '        this.siguiente = siguiente;' },
+          { id: 'n8', code: '    }' },
+          { id: 'n9', code: '}' }
+        ],
+        stack: [
+          { id: 's_cls',   code: 'public class IntegerStack {' },
+          { id: 's_attr',  code: '    private Nodo cima;' },
+          { id: 's_ctor',  code: '    public IntegerStack() { this.cima = null; }' },
+          { id: 's_sp1',   code: '' },
+          { id: 's_push0', code: '    public void push(Integer i) {' },
+          { id: 's_push1', code: '        this.cima = new Nodo(i, this.cima);' },
+          { id: 's_push2', code: '    }' },
+          { id: 's_sp2',   code: '' },
+          { id: 's_pop0',  code: '    public Integer pop() {' },
+          { id: 's_pop1',  code: '        if (this.cima == null) return null;' },
+          { id: 's_pop2',  code: '        Integer valor = this.cima.dato;' },
+          { id: 's_pop3',  code: '        this.cima = this.cima.siguiente;' },
+          { id: 's_pop4',  code: '        return valor;' },
+          { id: 's_pop5',  code: '    }' },
+          { id: 's_sp3',   code: '' },
+          { id: 's_top0',  code: '    public Integer top() {' },
+          { id: 's_top1',  code: '        if (this.cima == null) return null;' },
+          { id: 's_top2',  code: '        return this.cima.dato;' },
+          { id: 's_top3',  code: '    }' },
+          { id: 's_sp4',   code: '' },
+          { id: 's_sz0',   code: '    public int size() {' },
+          { id: 's_sz1',   code: '        int contador = 0;' },
+          { id: 's_sz2',   code: '        Nodo actual = this.cima;' },
+          { id: 's_sz3',   code: '        while (actual != null) {' },
+          { id: 's_sz4',   code: '            contador++;' },
+          { id: 's_sz5',   code: '            actual = actual.siguiente;' },
+          { id: 's_sz6',   code: '        }' },
+          { id: 's_sz7',   code: '        return contador;' },
+          { id: 's_sz8',   code: '    }' },
+          { id: 's_sp5',   code: '' },
+          { id: 's_sr0',   code: '    public boolean search(Integer i) {' },
+          { id: 's_sr1',   code: '        Nodo actual = this.cima;' },
+          { id: 's_sr2',   code: '        while (actual != null) {' },
+          { id: 's_sr3',   code: '            if (actual.dato.equals(i)) return true;' },
+          { id: 's_sr4',   code: '            actual = actual.siguiente;' },
+          { id: 's_sr5',   code: '        }' },
+          { id: 's_sr6',   code: '        return false;' },
+          { id: 's_sr7',   code: '    }' },
+          { id: 's_sp6',   code: '' },
+          { id: 's_ts0',   code: '    public String toString() {' },
+          { id: 's_ts1',   code: '        if (this.cima == null) return "Empty stack";' },
+          { id: 's_ts2',   code: '        StringBuilder sb = new StringBuilder();' },
+          { id: 's_ts3',   code: '        Nodo actual = this.cima;' },
+          { id: 's_ts4',   code: '        while (actual != null) {' },
+          { id: 's_ts5',   code: '            sb.append(actual.dato);' },
+          { id: 's_ts6',   code: '            if (actual.siguiente != null) sb.append(" -> ");' },
+          { id: 's_ts7',   code: '            actual = actual.siguiente;' },
+          { id: 's_ts8',   code: '        }' },
+          { id: 's_ts9',   code: '        return sb.toString();' },
+          { id: 's_ts10',  code: '    }' },
+          { id: 's_end',   code: '}' }
+        ],
+        queue: [
+          { id: 'q_cls',   code: 'public class IntegerQueue {' },
+          { id: 'q_attr1', code: '    private Nodo cabecera;' },
+          { id: 'q_attr2', code: '    private Nodo finalCola;' },
+          { id: 'q_ctor',  code: '    public IntegerQueue() { cabecera = null; finalCola = null; }' },
+          { id: 'q_sp1',   code: '' },
+          { id: 'q_ins0',  code: '    public void insert(Integer i) {' },
+          { id: 'q_ins1',  code: '        Nodo nuevo = new Nodo(i, null);' },
+          { id: 'q_ins2',  code: '        if (this.cabecera == null) {' },
+          { id: 'q_ins3',  code: '            this.cabecera = nuevo;' },
+          { id: 'q_ins4',  code: '            this.finalCola = nuevo;' },
+          { id: 'q_ins5',  code: '        } else {' },
+          { id: 'q_ins6',  code: '            this.finalCola.siguiente = nuevo;' },
+          { id: 'q_ins7',  code: '            this.finalCola = nuevo;' },
+          { id: 'q_ins8',  code: '        }' },
+          { id: 'q_ins9',  code: '    }' },
+          { id: 'q_sp2',   code: '' },
+          { id: 'q_rem0',  code: '    public Integer remove() {' },
+          { id: 'q_rem1',  code: '        if (this.cabecera == null) return null;' },
+          { id: 'q_rem2',  code: '        Integer valor = this.cabecera.dato;' },
+          { id: 'q_rem3',  code: '        this.cabecera = this.cabecera.siguiente;' },
+          { id: 'q_rem4',  code: '        if (this.cabecera == null) this.finalCola = null;' },
+          { id: 'q_rem5',  code: '        return valor;' },
+          { id: 'q_rem6',  code: '    }' },
+          { id: 'q_sp3',   code: '' },
+          { id: 'q_sk0',   code: '    public Integer seek() {' },
+          { id: 'q_sk1',   code: '        if (this.cabecera == null) return null;' },
+          { id: 'q_sk2',   code: '        return this.cabecera.dato;' },
+          { id: 'q_sk3',   code: '    }' },
+          { id: 'q_sp4',   code: '' },
+          { id: 'q_sz0',   code: '    public int size() {' },
+          { id: 'q_sz1',   code: '        int contador = 0;' },
+          { id: 'q_sz2',   code: '        Nodo actual = this.cabecera;' },
+          { id: 'q_sz3',   code: '        while (actual != null) {' },
+          { id: 'q_sz4',   code: '            contador++;' },
+          { id: 'q_sz5',   code: '            actual = actual.siguiente;' },
+          { id: 'q_sz6',   code: '        }' },
+          { id: 'q_sz7',   code: '        return contador;' },
+          { id: 'q_sz8',   code: '    }' },
+          { id: 'q_sp5',   code: '' },
+          { id: 'q_sr0',   code: '    public boolean search(Integer i) {' },
+          { id: 'q_sr1',   code: '        Nodo actual = this.cabecera;' },
+          { id: 'q_sr2',   code: '        while (actual != null) {' },
+          { id: 'q_sr3',   code: '            if (actual.dato.equals(i)) return true;' },
+          { id: 'q_sr4',   code: '            actual = actual.siguiente;' },
+          { id: 'q_sr5',   code: '        }' },
+          { id: 'q_sr6',   code: '        return false;' },
+          { id: 'q_sr7',   code: '    }' },
+          { id: 'q_sp6',   code: '' },
+          { id: 'q_ts0',   code: '    public String toString() {' },
+          { id: 'q_ts1',   code: '        if (this.cabecera == null) return "Empty queue";' },
+          { id: 'q_ts2',   code: '        StringBuilder sb = new StringBuilder();' },
+          { id: 'q_ts3',   code: '        Nodo actual = this.cabecera;' },
+          { id: 'q_ts4',   code: '        while (actual != null) {' },
+          { id: 'q_ts5',   code: '            sb.append(actual.dato);' },
+          { id: 'q_ts6',   code: '            if (actual.siguiente != null) sb.append(" -> ");' },
+          { id: 'q_ts7',   code: '            actual = actual.siguiente;' },
+          { id: 'q_ts8',   code: '        }' },
+          { id: 'q_ts9',   code: '        return sb.toString();' },
+          { id: 'q_ts10',  code: '    }' },
+          { id: 'q_end',   code: '}' }
+        ]
+      };
+
+      /* Resaltado de sintaxis Java seguro mediante tokens */
+      function highlightJava(raw) {
+        const escaped = raw
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        const strings = [];
+        let s = escaped.replace(/"([^"]*)"/g, (m) => {
+          strings.push(m);
+          return `@@STR${strings.length - 1}@@`;
+        });
+        s = s.replace(/\b(public|private|class|void|int|boolean|new|return|if|else|while|this|null|true|false)\b/g, '<span class="kw">$1</span>');
+        s = s.replace(/\b(Nodo|Integer|String|StringBuilder|IntegerStack|IntegerQueue)\b/g, '<span class="ty">$1</span>');
+        s = s.replace(/\b(push|pop|top|insert|remove|seek|size|search|toString|equals|append)\b(?=\()/g, '<span class="mt">$1</span>');
+        s = s.replace(/\b(\d+)\b/g, '<span class="nm">$1</span>');
+        s = s.replace(/@@STR(\d+)@@/g, (_, idx) => `<span class="st">${strings[Number(idx)]}</span>`);
+        return s || ' ';
+      }
+
+      /* ----------------------------------------------------------------------
+         3. CAMPAÑA DE 8 MISIONES FERROVIARIAS PROGRESIVAS
+         ---------------------------------------------------------------------- */
+      const MISSIONS = [
+        {
+          id: 1,
+          structure: 'stack',
+          title: 'Primer Despacho en Vía Muerta',
+          brief: '«¡Bienvenido, maquinista! Construye un tren Pila enganchando los vagones 10, 20 y 30 en ese orden, y luego extrae el vagón que quedó en la cima.»',
+          initialNodes: [],
+          lesson: 'En una Pila (LIFO: Last In, First Out), el último vagón que entra (30) es el primero en salir al llamar a pop().',
+          points: 150,
+          steps: [
+            { text: 'Engancha el vagón 10 con push(10)', op: 'push', val: 10 },
+            { text: 'Engancha el vagón 20 con push(20)', op: 'push', val: 20 },
+            { text: 'Engancha el vagón 30 con push(30)', op: 'push', val: 30 },
+            { text: 'Extrae el vagón de la cima con pop() (saldrá el 30)', op: 'pop' }
+          ]
+        },
+        {
+          id: 2,
+          structure: 'stack',
+          title: 'Inspección sin Desenganchar',
+          brief: '«Tenemos un tren Pila ya formado [50 → 40 → 30]. Necesito saber qué hay en la cima SIN desengancharlo, cuántos vagones tiene y su cadena toString().»',
+          initialNodes: [50, 40, 30],
+          lesson: 'top(), size() y toString() solo leen la estructura: la cima y los enlaces siguiente permanecen intactos.',
+          points: 180,
+          steps: [
+            { text: 'Consulta la cima sin modificar la pila usando top()', op: 'top' },
+            { text: 'Recorre la vía para contar vagones con size()', op: 'size' },
+            { text: 'Genera el texto del tren completo con toString()', op: 'toString' }
+          ]
+        },
+        {
+          id: 3,
+          structure: 'stack',
+          title: 'Búsqueda de Mercancía Urgente',
+          brief: '«El inspector (Nodo actual) debe comprobar si viaja el vagón 15, verificar si está el 99 y, al ver que falta, enganchar el 99 en la cima.»',
+          initialNodes: [88, 42, 15, 7],
+          lesson: 'search(i) recorre los nodos con while (actual != null). Si lo encuentra devuelve true; si llega a null devuelve false.',
+          points: 200,
+          steps: [
+            { text: 'Busca el vagón 15 con search(15) (devolverá true)', op: 'search', val: 15 },
+            { text: 'Busca el vagón 99 con search(99) (llegará a null → false)', op: 'search', val: 99 },
+            { text: 'Engancha el vagón 99 en la cima con push(99)', op: 'push', val: 99 }
+          ]
+        },
+        {
+          id: 4,
+          structure: 'stack',
+          title: 'Rescate del Vagón Profundo',
+          brief: '«El vagón 30 quedó al fondo de la vía muerta [90 → 60 → 30]. En una Pila solo se accede por la cima: desengancha los de delante hasta dejar el 30 en la cima y compruébalo con top().»',
+          initialNodes: [90, 60, 30],
+          lesson: 'Una Pila no permite acceso directo al fondo: cada pop() mueve this.cima = this.cima.siguiente hasta alcanzar el nodo deseado.',
+          points: 220,
+          steps: [
+            { text: 'Desengancha el 90 con pop()', op: 'pop' },
+            { text: 'Desengancha el 60 con pop()', op: 'pop' },
+            { text: 'Confirma con top() que el 30 ya es la cima', op: 'top' }
+          ]
+        },
+        {
+          id: 5,
+          structure: 'queue',
+          title: 'Estación de Paso: Orden de Llegada',
+          brief: '«¡Cambiamos a Cola (FIFO)! Encola el 100 y el 200, consulta la cabecera sin desenganchar y busca si está el vagón 200.»',
+          initialNodes: [],
+          lesson: 'En una Cola (FIFO: First In, First Out), el primer vagón (100) se queda en cabecera y los nuevos (200) se enganchan tras finalCola.',
+          points: 220,
+          steps: [
+            { text: 'Encola el vagón 100 con insert(100)', op: 'insert', val: 100 },
+            { text: 'Encola el vagón 200 con insert(200)', op: 'insert', val: 200 },
+            { text: 'Consulta la cabecera sin sacarlo usando seek()', op: 'seek' },
+            { text: 'Busca si el 200 está en la cola con search(200)', op: 'search', val: 200 }
+          ]
+        },
+        {
+          id: 6,
+          structure: 'queue',
+          title: 'Despacho en Cadena',
+          brief: '«La vía de paso tiene [10 → 20 → 30]. Da salida al primer vagón de la cabecera, engancha el vagón 40 al final de la cola y cuenta cuántos quedan.»',
+          initialNodes: [10, 20, 30],
+          lesson: 'remove() avanza cabecera hacia cabecera.siguiente, mientras insert() enlaza finalCola.siguiente con el nuevo nodo.',
+          points: 240,
+          steps: [
+            { text: 'Da salida al primer vagón (10) con remove()', op: 'remove' },
+            { text: 'Engancha el vagón 40 al final con insert(40)', op: 'insert', val: 40 },
+            { text: 'Comprueba la cantidad de vagones con size()', op: 'size' }
+          ]
+        },
+        {
+          id: 7,
+          structure: 'queue',
+          title: 'Relevo de Cabecera y Final',
+          brief: '«Queremos dejar la cola exactamente con [25 → 35]. Saca los dos primeros vagones (5 y 15), engancha el 35 al final e imprime el resultado con toString().»',
+          initialNodes: [5, 15, 25],
+          lesson: 'Cuando queda un solo vagón (25), cabecera y finalCola apuntan exactamente al mismo Nodo hasta que llega otro insert().',
+          points: 260,
+          steps: [
+            { text: 'Saca el vagón 5 con remove()', op: 'remove' },
+            { text: 'Saca el vagón 15 con remove() (solo queda 25)', op: 'remove' },
+            { text: 'Engancha el vagón 35 con insert(35)', op: 'insert', val: 35 },
+            { text: 'Verifica la cadena resultante con toString()', op: 'toString' }
+          ]
+        },
+        {
+          id: 8,
+          structure: 'queue',
+          title: 'Cierre de Estación y Vía Vacía (null)',
+          brief: '«Última misión de diagnóstico: vacía el tren por completo, comprueba qué devuelve remove() en vía vacía (null) y llama a toString() para ver "Empty queue".»',
+          initialNodes: [77, 88],
+          lesson: 'Al sacar el último nodo de una Cola, cabecera pasa a null y debemos actualizar también finalCola = null. En vía vacía, remove() devuelve null y toString() devuelve "Empty queue".',
+          points: 350,
+          steps: [
+            { text: 'Desengancha el 77 con remove()', op: 'remove' },
+            { text: 'Desengancha el último vagón (88) con remove()', op: 'remove' },
+            { text: 'Prueba remove() en vía vacía para comprobar el retorno null', op: 'remove', allowEmpty: true },
+            { text: 'Ejecuta toString() en vía vacía para ver "Empty queue"', op: 'toString' }
+          ]
+        }
+      ];
+
+      /* ----------------------------------------------------------------------
+         4. ESTADO GLOBAL DE LA APLICACIÓN
+         ---------------------------------------------------------------------- */
+      const state = {
+        mode: 'sandbox',       // 'sandbox' | 'missions'
+        structure: 'stack',    // 'stack' | 'queue'
+        codeTab: 'struct',     // 'struct' | 'nodo'
+        nodes: [],             // [{ id, dato, colorIdx, addr }]
+        nextNodeSeq: 1,
+        busy: false,
+        slowMode: false,
+
+        lives: 3,
+        maxLives: 3,
+        score: 0,
+        streak: 0,
+
+        currentMissionIdx: 0,
+        currentStepIdx: 0,
+        completedMissions: new Set(),
+        unlockedAll: false,
+
+        history: [],
+
+        inspectingIndex: -1,
+        foundIndex: -1,
+        activeCouplerIndex: -1,
+        nullHit: false,
+        peekingIndex: -1
+      };
+
+      /* ----------------------------------------------------------------------
+         5. REFERENCIAS AL DOM
+         ---------------------------------------------------------------------- */
+      const dom = {
+        html: document.documentElement,
+        btnModeSandbox: document.getElementById('btn-mode-sandbox'),
+        btnModeMissions: document.getElementById('btn-mode-missions'),
+        missionsProgressCount: document.getElementById('missions-progress-count'),
+        hudLives: document.getElementById('hud-lives'),
+        hudScore: document.getElementById('hud-score'),
+        hudStreak: document.getElementById('hud-streak'),
+        fontButtons: document.querySelectorAll('[data-font]'),
+        btnContrast: document.getElementById('btn-contrast'),
+        btnSound: document.getElementById('btn-sound'),
+        srAnnouncer: document.getElementById('sr-announcer'),
+
+        sandboxSelectorCard: document.getElementById('sandbox-selector-card'),
+        btnStructStack: document.getElementById('btn-struct-stack'),
+        btnStructQueue: document.getElementById('btn-struct-queue'),
+
+        missionPanel: document.getElementById('mission-panel'),
+        missionBadge: document.getElementById('mission-badge'),
+        missionTitle: document.getElementById('mission-title'),
+        missionPills: document.getElementById('mission-pills'),
+        missionBrief: document.getElementById('mission-brief'),
+        missionSteps: document.getElementById('mission-steps'),
+        btnResetMission: document.getElementById('btn-reset-mission'),
+        btnUnlockAll: document.getElementById('btn-unlock-all'),
+
+        stationTag: document.getElementById('station-tag'),
+        btnSpeed: document.getElementById('btn-speed'),
+        btnClearTrack: document.getElementById('btn-clear-track'),
+        stageStatusText: document.getElementById('stage-status-text'),
+        inspectorPill: document.getElementById('inspector-pill'),
+        trackViewport: document.getElementById('track-viewport'),
+        trackAnchor: document.getElementById('track-anchor'),
+        wagonsChain: document.getElementById('wagons-chain'),
+
+        feedbackBanner: document.getElementById('feedback-banner'),
+        feedbackIcon: document.getElementById('feedback-icon'),
+        feedbackTitle: document.getElementById('feedback-title'),
+        feedbackMsg: document.getElementById('feedback-msg'),
+
+        controlsHeading: document.getElementById('controls-heading'),
+        trainCountBadge: document.getElementById('train-count-badge'),
+        inputValor: document.getElementById('input-valor'),
+        quickChips: document.querySelectorAll('[data-val]'),
+        btnRandomVal: document.getElementById('btn-random-val'),
+        opsGrid: document.getElementById('ops-grid'),
+
+        consoleCall: document.getElementById('console-call'),
+        consoleReturn: document.getElementById('console-return'),
+        consoleHistory: document.getElementById('console-history'),
+
+        tabCodeStruct: document.getElementById('tab-code-struct'),
+        tabCodeNodo: document.getElementById('tab-code-nodo'),
+        memoryExplainerText: document.getElementById('memory-explainer-text'),
+        codeViewer: document.getElementById('code-viewer'),
+
+        modalBackdrop: document.getElementById('modal-backdrop'),
+        modalEmoji: document.getElementById('modal-emoji'),
+        modalTitle: document.getElementById('modal-title'),
+        modalText: document.getElementById('modal-text'),
+        modalTip: document.getElementById('modal-tip'),
+        modalActions: document.getElementById('modal-actions')
+      };
+
+      /* ----------------------------------------------------------------------
+         6. UTILIDADES DE TIEMPO, NODOS Y ACCESIBILIDAD
+         ---------------------------------------------------------------------- */
+      function stepDelay(baseMs = 520) {
+        return new Promise((resolve) => setTimeout(resolve, state.slowMode ? baseMs * 1.75 : baseMs));
+      }
+
+      function createNodeObj(dato) {
+        const seq = state.nextNodeSeq++;
+        const hex = (0x10a0 + seq * 29).toString(16).slice(-4);
+        return {
+          id: 'nodo-' + seq,
+          dato: Number(dato),
+          colorIdx: (seq - 1) % 6,
+          addr: '@' + hex
+        };
+      }
+
+      function announce(msg) {
+        dom.srAnnouncer.textContent = '';
+        setTimeout(() => { dom.srAnnouncer.textContent = msg; }, 30);
+      }
+
+      function setMemoryExplainer(html) {
+        dom.memoryExplainerText.innerHTML = html;
+      }
+
+      function showFeedback(type, title, msg) {
+        dom.feedbackBanner.className = `feedback-banner visible ${type}`;
+        dom.feedbackIcon.textContent = type === 'error' ? '⚠️' : type === 'success' ? '✅' : '💡';
+        dom.feedbackTitle.textContent = title;
+        dom.feedbackMsg.textContent = msg;
+      }
+
+      function hideFeedback() {
+        dom.feedbackBanner.className = 'feedback-banner';
+      }
+
+      function logConsole(callText, returnText) {
+        dom.consoleCall.textContent = callText;
+        dom.consoleReturn.textContent = `Retorno: ${returnText}`;
+        state.history.unshift(`${callText}  ➔  ${returnText}`);
+        if (state.history.length > 5) state.history.pop();
+        dom.consoleHistory.innerHTML = state.history
+          .map((item) => `<li>${item.replace(/</g, '&lt;')}</li>`)
+          .join('');
+      }
+
+      /* ----------------------------------------------------------------------
+         7. RENDERIZADO DEL HUD, CONTROLES Y CÓDIGO JAVA
+         ---------------------------------------------------------------------- */
+      function renderHUD(shakeLives = false) {
+        const hearts = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, state.maxLives - state.lives));
+        dom.hudLives.textContent = hearts;
+        dom.hudScore.textContent = state.score;
+        dom.hudStreak.textContent = state.streak;
+        dom.missionsProgressCount.textContent = state.completedMissions.size;
+
+        if (shakeLives) {
+          dom.hudLives.classList.remove('shake');
+          void dom.hudLives.offsetWidth;
+          dom.hudLives.classList.add('shake');
+        }
+      }
+
+      function renderCodePanel() {
+        const isStack = state.structure === 'stack';
+        dom.tabCodeStruct.textContent = isStack ? 'IntegerStack.java' : 'IntegerQueue.java';
+        dom.tabCodeStruct.setAttribute('aria-pressed', String(state.codeTab === 'struct'));
+        dom.tabCodeNodo.setAttribute('aria-pressed', String(state.codeTab === 'nodo'));
+
+        const key = state.codeTab === 'nodo' ? 'nodo' : state.structure;
+        const lines = JAVA_FILES[key];
+        dom.codeViewer.innerHTML = lines.map((line, i) => `
+          <div class="code-line" data-line-id="${line.id}">
+            <span class="line-num">${i + 1}</span>
+            <span class="line-arrow" aria-hidden="true"></span>
+            <span class="line-code">${highlightJava(line.code)}</span>
+          </div>
+        `).join('');
+      }
+
+      function clearCodeHighlights() {
+        dom.codeViewer.querySelectorAll('.code-line').forEach((el) => {
+          el.classList.remove('is-active', 'is-visited');
+          el.querySelector('.line-arrow').textContent = '';
+        });
+      }
+
+      function highlightCodeLines(lineIds, keepVisited = true) {
+        if (state.codeTab !== 'struct') {
+          state.codeTab = 'struct';
+          renderCodePanel();
+        }
+        const ids = Array.isArray(lineIds) ? lineIds : [lineIds];
+        dom.codeViewer.querySelectorAll('.code-line.is-active').forEach((el) => {
+          el.classList.remove('is-active');
+          if (keepVisited) el.classList.add('is-visited');
+          el.querySelector('.line-arrow').textContent = '';
+        });
+
+        let firstEl = null;
+        ids.forEach((id) => {
+          const el = dom.codeViewer.querySelector(`[data-line-id="${id}"]`);
+          if (el) {
+            el.classList.add('is-active');
+            el.querySelector('.line-arrow').textContent = '▶';
+            if (!firstEl) firstEl = el;
+          }
+        });
+        if (firstEl) {
+          firstEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+
+      function renderOperationsDeck() {
+        const isStack = state.structure === 'stack';
+        dom.controlsHeading.textContent = isStack
+          ? '🕹️ Panel de Operaciones — IntegerStack (Pila LIFO)'
+          : '🕹️ Panel de Operaciones — IntegerQueue (Cola FIFO)';
+
+        const ops = isStack
+          ? [
+              { op: 'push',     sig: 'push(i)',     desc: 'Engancha vagón en la cima',      cls: 'primary' },
+              { op: 'pop',      sig: 'pop()',       desc: 'Desengancha y devuelve la cima', cls: 'danger-outline' },
+              { op: 'top',      sig: 'top()',       desc: 'Consulta cima sin sacar',        cls: 'secondary' },
+              { op: 'size',     sig: 'size()',      desc: 'Recorre y cuenta vagones',       cls: '' },
+              { op: 'search',   sig: 'search(i)',   desc: 'Busca si existe el valor i',     cls: '' },
+              { op: 'toString', sig: 'toString()',  desc: 'Texto completo del tren',        cls: '' }
+            ]
+          : [
+              { op: 'insert',   sig: 'insert(i)',   desc: 'Engancha vagón en finalCola',    cls: 'primary' },
+              { op: 'remove',   sig: 'remove()',    desc: 'Saca vagón de cabecera',         cls: 'danger-outline' },
+              { op: 'seek',     sig: 'seek()',      desc: 'Consulta cabecera sin sacar',    cls: 'secondary' },
+              { op: 'size',     sig: 'size()',      desc: 'Recorre y cuenta vagones',       cls: '' },
+              { op: 'search',   sig: 'search(i)',   desc: 'Busca si existe el valor i',     cls: '' },
+              { op: 'toString', sig: 'toString()',  desc: 'Texto completo del tren',        cls: '' }
+            ];
+
+        dom.opsGrid.innerHTML = ops.map((item) => `
+          <button type="button" class="op-btn ${item.cls}" data-op="${item.op}" ${state.busy ? 'disabled' : ''}>
+            <span class="op-sig">${item.sig}</span>
+            <span class="op-desc">${item.desc}</span>
+          </button>
+        `).join('');
+
+        dom.opsGrid.querySelectorAll('[data-op]').forEach((btn) => {
+          btn.addEventListener('click', () => handleOperation(btn.dataset.op));
+        });
+      }
+
+      function setButtonsDisabled(disabled) {
+        dom.opsGrid.querySelectorAll('button').forEach((b) => { b.disabled = disabled; });
+        dom.btnClearTrack.disabled = disabled || state.mode === 'missions';
+        dom.btnStructStack.disabled = disabled;
+        dom.btnStructQueue.disabled = disabled;
+        dom.btnModeSandbox.disabled = disabled;
+        dom.btnModeMissions.disabled = disabled;
+      }
+
+      /* ----------------------------------------------------------------------
+         8. RENDERIZADO VISUAL DEL TREN DE LOS NODOS (SVG + VAGONES + PUNTEROS)
+         ---------------------------------------------------------------------- */
+      function getAnchorSVG(isStack) {
+        if (isStack) {
+          return `
+            <div class="anchor-spacer-top">
+              <span class="anchor-label">Entrada / Salida</span>
+            </div>
+            <div class="locomotive-box" title="Vía muerta LIFO: entrada y salida por la cima">
+              <svg class="locomotive-svg" viewBox="0 0 100 96" aria-hidden="true">
+                <circle cx="24" cy="14" r="7" fill="#94a3b8" opacity="0.7" />
+                <circle cx="34" cy="9" r="5" fill="#cbd5e1" opacity="0.8" />
+                <rect x="20" y="22" width="12" height="18" rx="3" fill="#334155" />
+                <rect x="50" y="24" width="38" height="44" rx="6" fill="#d9480f" stroke="#1e293b" stroke-width="3" />
+                <rect x="58" y="32" width="22" height="16" rx="3" fill="#bae6fd" stroke="#1e293b" stroke-width="2" />
+                <rect x="14" y="38" width="40" height="30" rx="5" fill="#ea580c" stroke="#1e293b" stroke-width="3" />
+                <rect x="86" y="54" width="10" height="8" rx="2" fill="#475569" />
+                <circle cx="28" cy="79" r="11" fill="#334155" stroke="#e2e8f0" stroke-width="3" />
+                <circle cx="68" cy="79" r="11" fill="#334155" stroke="#e2e8f0" stroke-width="3" />
+                <line x1="28" y1="79" x2="68" y2="79" stroke="#fbbf24" stroke-width="3" />
+              </svg>
+            </div>
+            <div class="ptr-lane-bottom"></div>
+          `;
+        }
+        return `
+          <div class="anchor-spacer-top">
+            <span class="anchor-label">⬅ Salida FIFO</span>
+          </div>
+          <div class="locomotive-box" title="Vía de paso FIFO: los vagones salen por cabecera">
+            <svg class="locomotive-svg" viewBox="0 0 100 96" aria-hidden="true">
+              <rect x="44" y="18" width="10" height="70" rx="3" fill="#475569" stroke="#1e293b" stroke-width="2" />
+              <rect x="30" y="82" width="38" height="10" rx="3" fill="#334155" />
+              <rect x="34" y="10" width="30" height="48" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5" />
+              <circle cx="49" cy="24" r="7" fill="#22c55e" />
+              <circle cx="49" cy="44" r="7" fill="#475569" />
+              <path d="M26 66 L10 66 M17 59 L10 66 L17 73" stroke="#0c7c66" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+          </div>
+          <div class="ptr-lane-bottom"></div>
+        `;
+      }
+
+      function renderRailway(animInfo = null) {
+        const isStack = state.structure === 'stack';
+        dom.stationTag.textContent = isStack
+          ? '🏗️ Estación Terminal · Vía Muerta (Pila LIFO)'
+          : '🚉 Estación Central · Vía de Paso (Cola FIFO)';
+        dom.trainCountBadge.textContent = `Vagones en vía: ${state.nodes.length}`;
+        dom.trackAnchor.innerHTML = getAnchorSVG(isStack);
+
+        const len = state.nodes.length;
+        let html = '';
+
+        state.nodes.forEach((node, idx) => {
+          const isFirst = idx === 0;
+          const isLast = idx === len - 1;
+          const isInspecting = state.inspectingIndex === idx;
+          const isFound = state.foundIndex === idx;
+          const isPeeking = state.peekingIndex === idx;
+          const isCouplerActive = state.activeCouplerIndex === idx;
+
+          let topPtrs = '';
+          if (isInspecting) {
+            topPtrs += `<span class="ptr-badge actual">🔍 actual ↓</span>`;
+          }
+          if (isStack && isFirst) {
+            topPtrs += `<span class="ptr-badge cima">⬇ cima</span>`;
+          }
+          if (!isStack && isFirst) {
+            topPtrs += `<span class="ptr-badge cabecera">⬇ cabecera</span>`;
+          }
+
+          let bottomPtrs = '';
+          if (!isStack && isLast) {
+            bottomPtrs += `<span class="ptr-badge finalCola">⬆ finalCola</span>`;
+          }
+
+          let unitAnimClass = '';
+          if (animInfo && animInfo.index === idx) {
+            unitAnimClass = animInfo.className;
+          }
+
+          const bodyClasses = [
+            'wagon-body',
+            `wagon-c${node.colorIdx}`,
+            isInspecting ? 'is-inspecting' : '',
+            isFound ? 'is-found' : '',
+            isPeeking ? 'is-peeking' : ''
+          ].filter(Boolean).join(' ');
+
+          html += `
+            <div class="node-unit ${unitAnimClass}" data-node-idx="${idx}">
+              <div class="wagon-column">
+                <div class="ptr-lane-top">${topPtrs}</div>
+                <div class="${bodyClasses}" role="group" aria-label="Nodo con dato ${node.dato}">
+                  <div class="wagon-roof">
+                    <span>Nodo</span>
+                    <span>${node.addr}</span>
+                  </div>
+                  <div class="wagon-cargo">
+                    <span class="wagon-dato-label">dato</span>
+                    <span class="wagon-dato-val">${node.dato}</span>
+                  </div>
+                </div>
+                <div class="wagon-wheels" aria-hidden="true">
+                  <span class="wheel"></span>
+                  <span class="wheel"></span>
+                </div>
+                <div class="ptr-lane-bottom">${bottomPtrs}</div>
+              </div>
+              <div class="coupler ${isCouplerActive ? 'is-active' : ''}" aria-hidden="true">
+                <span class="coupler-label">siguiente</span>
+                <div class="coupler-arrow">
+                  <span class="coupler-chain"></span>
+                  <span class="coupler-head"></span>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        let nullTop = '';
+        let nullBottom = '';
+        if (state.nullHit) {
+          nullTop += `<span class="ptr-badge actual">🔍 actual == null</span>`;
+        }
+        if (len === 0) {
+          if (isStack) {
+            nullTop += `<span class="ptr-badge cima">⬇ cima</span>`;
+          } else {
+            nullTop += `<span class="ptr-badge cabecera">⬇ cabecera</span>`;
+            nullBottom += `<span class="ptr-badge finalCola">⬆ finalCola</span>`;
+          }
+        }
+
+        html += `
+          <div class="null-column ${state.nullHit ? 'is-hit' : ''}" aria-label="Fin de la lista: null">
+            <div class="ptr-lane-top">${nullTop}</div>
+            <div class="null-bumper">
+              <div class="null-sign">null</div>
+              <div class="null-stop-block" aria-hidden="true"></div>
+            </div>
+            <div class="ptr-lane-bottom">${nullBottom}</div>
+          </div>
+        `;
+
+        dom.wagonsChain.innerHTML = html;
+
+        const focusIdx = state.inspectingIndex >= 0
+          ? state.inspectingIndex
+          : (animInfo ? animInfo.index : -1);
+        if (focusIdx >= 0) {
+          const targetEl = dom.wagonsChain.querySelector(`[data-node-idx="${focusIdx}"]`);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         9. LÓGICA DE MISIONES, VIDAS Y VALIDACIÓN PEDAGÓGICA
+         ---------------------------------------------------------------------- */
+      function loadMission(idx) {
+        const m = MISSIONS[idx];
+        state.currentMissionIdx = idx;
+        state.currentStepIdx = 0;
+        state.structure = m.structure;
+        state.codeTab = 'struct';
+        state.nodes = m.initialNodes.map((v) => createNodeObj(v));
+        resetVisualPointers();
+        hideFeedback();
+
+        const firstStep = m.steps[0];
+        if (firstStep && typeof firstStep.val === 'number') {
+          dom.inputValor.value = firstStep.val;
+        }
+
+        renderMissionPanel();
+        renderOperationsDeck();
+        renderCodePanel();
+        renderRailway();
+        dom.stageStatusText.textContent = `Misión ${m.id}: ${m.title}. Sigue las instrucciones del jefe de estación.`;
+        dom.inspectorPill.textContent = '🔍 Nodo actual: en reposo';
+        dom.inspectorPill.classList.remove('scanning');
+        setMemoryExplainer(
+          m.structure === 'stack'
+            ? 'Modo Misión en <code>IntegerStack</code> (Pila LIFO). Observa dónde apunta <code>this.cima</code> antes de actuar.'
+            : 'Modo Misión en <code>IntegerQueue</code> (Cola FIFO). Observa los punteros <code>cabecera</code> y <code>finalCola</code>.'
+        );
+      }
+
+      function renderMissionPanel() {
+        const m = MISSIONS[state.currentMissionIdx];
+        dom.missionBadge.textContent = `Misión ${m.id} de ${MISSIONS.length} · ${m.structure === 'stack' ? 'Pila LIFO' : 'Cola FIFO'}`;
+        dom.missionTitle.textContent = m.title;
+        dom.missionBrief.textContent = m.brief;
+
+        dom.missionPills.innerHTML = MISSIONS.map((item, i) => {
+          const isCompleted = state.completedMissions.has(item.id);
+          const isUnlocked = state.unlockedAll || i === 0 || state.completedMissions.has(MISSIONS[i - 1].id) || isCompleted;
+          const isActive = i === state.currentMissionIdx;
+          const cls = ['mission-pill', isActive ? 'active' : '', isCompleted ? 'completed' : ''].filter(Boolean).join(' ');
+          const icon = isCompleted ? '✅' : isUnlocked ? '' : '🔒';
+          return `<button type="button" class="${cls}" data-mission-idx="${i}" ${isUnlocked ? '' : 'disabled'}>${icon} ${item.id}</button>`;
+        }).join('');
+
+        dom.missionPills.querySelectorAll('[data-mission-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.busy) return;
+            loadMission(Number(btn.dataset.missionIdx));
+          });
+        });
+
+        dom.missionSteps.innerHTML = m.steps.map((st, i) => {
+          const done = i < state.currentStepIdx;
+          const current = i === state.currentStepIdx;
+          const cls = done ? 'done' : current ? 'current' : '';
+          const mark = done ? '✅' : current ? '👉' : '⬜';
+          return `<li class="mission-step ${cls}"><span>${mark}</span><span>${st.text}</span></li>`;
+        }).join('');
+      }
+
+      function loseLife(title, explanation) {
+        state.lives = Math.max(0, state.lives - 1);
+        state.streak = 0;
+        SoundFX.error();
+        renderHUD(true);
+        showFeedback('error', `${title} (-1 ❤️)`, explanation);
+        announce(`Error: ${title}. ${explanation}`);
+
+        if (state.lives <= 0) {
+          setTimeout(() => {
+            openModal({
+              emoji: '🛑',
+              title: '¡Game Over en la Estación!',
+              text: `Te has quedado sin vidas, pero has sumado ${state.score} puntos aprendiendo cómo funcionan los nodos enlazados.`,
+              tip: '💡 Consejo Java: antes de extraer con pop() o remove(), comprueba siempre si la referencia cima/cabecera es null, y revisa qué operación pide el Jefe de Estación.',
+              actions: [
+                {
+                  label: '🔄 Reintentar (3 ❤️)',
+                  primary: true,
+                  onClick: () => {
+                    closeModal();
+                    state.lives = state.maxLives;
+                    state.streak = 0;
+                    renderHUD();
+                    hideFeedback();
+                    if (state.mode === 'missions') {
+                      loadMission(state.currentMissionIdx);
+                    }
+                  }
+                },
+                {
+                  label: '🧪 Ir al Laboratorio Libre',
+                  primary: false,
+                  onClick: () => {
+                    closeModal();
+                    state.lives = state.maxLives;
+                    state.streak = 0;
+                    renderHUD();
+                    switchMode('sandbox');
+                  }
+                }
+              ]
+            });
+          }, 380);
+        }
+      }
+
+      function validateMissionStep(op, val) {
+        if (state.mode !== 'missions') return { ok: true };
+        const m = MISSIONS[state.currentMissionIdx];
+        const expected = m.steps[state.currentStepIdx];
+        if (!expected) return { ok: true };
+
+        if (op !== expected.op) {
+          let tip = `El paso actual pide ejecutar ${expected.op}(${expected.val !== undefined ? expected.val : ''}).`;
+          if ((expected.op === 'top' && op === 'pop') || (expected.op === 'seek' && op === 'remove')) {
+            tip = `¡Cuidado! Usaste ${op}(), que desengancha y elimina el vagón del tren. Para consultar sin modificar la estructura en Java debes usar ${expected.op}().`;
+          } else if (op === 'pop' || op === 'remove') {
+            tip = `Ejecutaste ${op}() cuando no tocaba desenganchar. Revisa la orden del Jefe de Estación: "${expected.text}".`;
+          }
+          return {
+            ok: false,
+            title: `Operación inesperada: ${op}()`,
+            msg: tip
+          };
+        }
+
+        if (expected.val !== undefined && Number(val) !== expected.val) {
+          return {
+            ok: false,
+            title: `Carga incorrecta (${val})`,
+            msg: `El Jefe de Estación pidió el valor ${expected.val} para ${expected.op}(${expected.val}), pero enviaste ${val}. Cambia el número en el campo "Carga (Integer i)" y vuelve a intentarlo.`
+          };
+        }
+        return { ok: true, expected };
+      }
+
+      function advanceMissionProgress() {
+        const m = MISSIONS[state.currentMissionIdx];
+        state.currentStepIdx++;
+        state.streak++;
+        state.score += 35 + Math.min(state.streak * 5, 30);
+        renderHUD();
+        renderMissionPanel();
+
+        if (state.currentStepIdx < m.steps.length) {
+          const next = m.steps[state.currentStepIdx];
+          if (typeof next.val === 'number') {
+            dom.inputValor.value = next.val;
+          }
+          showFeedback('success', '¡Paso completado!', `¡Bien hecho! Siguiente paso: ${next.text}`);
+        } else {
+          const firstTime = !state.completedMissions.has(m.id);
+          state.completedMissions.add(m.id);
+          if (firstTime) state.score += m.points;
+          renderHUD();
+          renderMissionPanel();
+          SoundFX.victory();
+
+          const allDone = state.completedMissions.size === MISSIONS.length;
+          const hasNext = state.currentMissionIdx < MISSIONS.length - 1;
+
+          if (allDone && !hasNext) {
+            openModal({
+              emoji: '🏆',
+              title: '¡Maestro Ferroviario de Java!',
+              text: `Has completado las 8 misiones de Pilas (LIFO) y Colas (FIFO) con ${state.score} puntos y ${state.lives} vidas restantes.`,
+              tip: `📘 Clave de la misión 8: ${m.lesson}`,
+              actions: [
+                {
+                  label: '🧪 Explorar Laboratorio Libre',
+                  primary: true,
+                  onClick: () => { closeModal(); switchMode('sandbox'); }
+                },
+                {
+                  label: '🔁 Repetir Misión 1',
+                  primary: false,
+                  onClick: () => { closeModal(); loadMission(0); }
+                }
+              ]
+            });
+          } else {
+            openModal({
+              emoji: '🎉',
+              title: `¡Misión ${m.id} Completada!`,
+              text: `Has ganado +${firstTime ? m.points : 50} puntos por completar "${m.title}".`,
+              tip: `📘 Lo que practicaste en Java: ${m.lesson}`,
+              actions: [
+                ...(hasNext ? [{
+                  label: `Siguiente Misión (${m.id + 1}) ➡️`,
+                  primary: true,
+                  onClick: () => { closeModal(); loadMission(state.currentMissionIdx + 1); }
+                }] : []),
+                {
+                  label: 'Quedarme aquí',
+                  primary: !hasNext,
+                  onClick: () => closeModal()
+                }
+              ]
+            });
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         10. EJECUCIÓN ANIMADA DE TODAS LAS OPERACIONES JAVA
+         ---------------------------------------------------------------------- */
+      function resetVisualPointers() {
+        state.inspectingIndex = -1;
+        state.foundIndex = -1;
+        state.activeCouplerIndex = -1;
+        state.nullHit = false;
+        state.peekingIndex = -1;
+      }
+
+      async function handleOperation(op) {
+        if (state.busy || state.lives <= 0) return;
+
+        const rawVal = dom.inputValor.value.trim();
+        const needsArg = op === 'push' || op === 'insert' || op === 'search';
+        const val = parseInt(rawVal, 10);
+        if (needsArg && Number.isNaN(val)) {
+          showFeedback('error', 'Número no válido', 'Introduce un número entero (por ejemplo 10, 20 o 100) en el campo Carga.');
+          dom.inputValor.focus();
+          return;
+        }
+
+        const validation = validateMissionStep(op, val);
+        if (!validation.ok) {
+          loseLife(validation.title, validation.msg);
+          return;
+        }
+
+        state.busy = true;
+        setButtonsDisabled(true);
+        hideFeedback();
+        resetVisualPointers();
+        clearCodeHighlights();
+
+        const isStack = state.structure === 'stack';
+        let hadEmptyError = false;
+
+        try {
+          if (isStack) {
+            if (op === 'push') await execStackPush(val);
+            else if (op === 'pop') hadEmptyError = await execStackPop(validation.expected?.allowEmpty);
+            else if (op === 'top') await execStackTop();
+            else if (op === 'size') await execTraversalSize(true);
+            else if (op === 'search') await execTraversalSearch(true, val);
+            else if (op === 'toString') await execTraversalToString(true);
+          } else {
+            if (op === 'insert') await execQueueInsert(val);
+            else if (op === 'remove') hadEmptyError = await execQueueRemove(validation.expected?.allowEmpty);
+            else if (op === 'seek') await execQueueSeek();
+            else if (op === 'size') await execTraversalSize(false);
+            else if (op === 'search') await execTraversalSearch(false, val);
+            else if (op === 'toString') await execTraversalToString(false);
+          }
+
+          if (state.mode === 'missions') {
+            if (!hadEmptyError) {
+              advanceMissionProgress();
+            }
+          } else if (!hadEmptyError) {
+            state.score += 10;
+            state.streak++;
+            renderHUD();
+          }
+        } finally {
+          state.busy = false;
+          setButtonsDisabled(false);
+        }
+      }
+
+      /* --- PILA: push(Integer i) --- */
+      async function execStackPush(val) {
+        dom.stageStatusText.textContent = `Ejecutando push(${val}): enganchando vagón por la cima…`;
+        highlightCodeLines('s_push0', false);
+        setMemoryExplainer(`Llamada a <code>push(${val})</code>. Se prepara un nuevo vagón en la entrada de la vía muerta.`);
+        await stepDelay(320);
+
+        const prevCima = state.nodes.length > 0 ? `Nodo(${state.nodes[0].dato})` : 'null';
+        const newNode = createNodeObj(val);
+        state.nodes.unshift(newNode);
+
+        highlightCodeLines('s_push1');
+        setMemoryExplainer(
+          `Se ejecuta <code>this.cima = new Nodo(${val}, this.cima);</code>: el nuevo vagón <code>${val}</code> enlaza su <code>siguiente</code> a <code>${prevCima}</code> y <code>this.cima</code> apunta ahora al nuevo vagón.`
+        );
+        SoundFX.couple();
+        renderRailway({ index: 0, className: 'anim-enter-stack' });
+        await stepDelay(560);
+
+        highlightCodeLines('s_push2');
+        logConsole(`pila.push(${val})`, 'void (enganchado en cima)');
+        dom.stageStatusText.textContent = `Vagón ${val} acoplado en la cima de la Pila.`;
+        announce(`Push ${val} completado. Ahora la cima es ${val}.`);
+      }
+
+      /* --- PILA: pop() --- */
+      async function execStackPop(allowEmpty = false) {
+        dom.stageStatusText.textContent = 'Ejecutando pop(): comprobando si la cima es null…';
+        highlightCodeLines('s_pop0', false);
+        await stepDelay(280);
+
+        highlightCodeLines('s_pop1');
+        if (state.nodes.length === 0) {
+          state.nullHit = true;
+          renderRailway();
+          setMemoryExplainer(
+            `<code>this.cima == null</code> es verdadero: la vía muerta está vacía, así que <code>pop()</code> devuelve <code>null</code> sin desenganchar ningún vagón.`
+          );
+          logConsole('pila.pop()', 'null');
+          dom.stageStatusText.textContent = 'La Pila está vacía: pop() devolvió null.';
+          await stepDelay(480);
+          state.nullHit = false;
+          renderRailway();
+
+          if (!allowEmpty) {
+            loseLife(
+              '¡Vía muerta vacía en pop()!',
+              'Intentaste hacer pop() con la pila vacía (cima == null). En Java este método devuelve null; antes de extraer conviene comprobar si la pila tiene vagones para evitar NullPointerException al usar el resultado.'
+            );
+            return true;
+          }
+          SoundFX.chime();
+          return false;
+        }
+
+        const topNode = state.nodes[0];
+        state.peekingIndex = 0;
+        renderRailway();
+        highlightCodeLines('s_pop2');
+        setMemoryExplainer(
+          `Guardamos el dato del primer vagón en <code>Integer valor = ${topNode.dato};</code> antes de mover la referencia <code>cima</code>.`
+        );
+        await stepDelay(460);
+
+        const firstEl = dom.wagonsChain.querySelector('[data-node-idx="0"]');
+        if (firstEl) firstEl.classList.add('anim-exit-stack');
+        SoundFX.uncouple();
+        highlightCodeLines('s_pop3');
+        const nextDesc = state.nodes.length > 1 ? `Nodo(${state.nodes[1].dato})` : 'null';
+        setMemoryExplainer(
+          `Movemos el puntero: <code>this.cima = this.cima.siguiente;</code>. Ahora <code>cima</code> apunta a <code>${nextDesc}</code> y el vagón <code>${topNode.dato}</code> queda desenganchado.`
+        );
+        await stepDelay(480);
+
+        state.nodes.shift();
+        state.peekingIndex = -1;
+        renderRailway();
+
+        highlightCodeLines('s_pop4');
+        logConsole('pila.pop()', String(topNode.dato));
+        dom.stageStatusText.textContent = `Vagón ${topNode.dato} desenganchado y devuelto por pop().`;
+        announce(`Pop completado. Valor devuelto: ${topNode.dato}.`);
+        return false;
+      }
+
+      /* --- PILA: top() --- */
+      async function execStackTop() {
+        dom.stageStatusText.textContent = 'Ejecutando top(): inspeccionando la cima…';
+        highlightCodeLines('s_top0', false);
+        await stepDelay(250);
+
+        highlightCodeLines('s_top1');
+        if (state.nodes.length === 0) {
+          state.nullHit = true;
+          renderRailway();
+          SoundFX.chime();
+          setMemoryExplainer('<code>this.cima == null</code>: la pila está vacía, por lo que <code>top()</code> devuelve <code>null</code>.');
+          logConsole('pila.top()', 'null');
+          dom.stageStatusText.textContent = 'Pila vacía: top() devolvió null.';
+          await stepDelay(520);
+          state.nullHit = false;
+          renderRailway();
+          return;
+        }
+
+        const val = state.nodes[0].dato;
+        state.peekingIndex = 0;
+        renderRailway();
+        SoundFX.chime();
+        highlightCodeLines('s_top2');
+        setMemoryExplainer(
+          `Consultamos <code>this.cima.dato</code> (<code>${val}</code>) sin cambiar ningún puntero: el vagón sigue enganchado en la cima.`
+        );
+        logConsole('pila.top()', String(val));
+        dom.stageStatusText.textContent = `top() devolvió ${val} sin desenganchar el vagón.`;
+        await stepDelay(550);
+        state.peekingIndex = -1;
+        renderRailway();
+      }
+
+      /* --- COLA: insert(Integer i) --- */
+      async function execQueueInsert(val) {
+        dom.stageStatusText.textContent = `Ejecutando insert(${val}): creando nuevo vagón al final…`;
+        highlightCodeLines('q_ins0', false);
+        await stepDelay(260);
+
+        const newNode = createNodeObj(val);
+        highlightCodeLines('q_ins1');
+        setMemoryExplainer(
+          `Creamos <code>Nodo nuevo = new Nodo(${val}, null);</code>. Su enlace <code>siguiente</code> apunta a <code>null</code> porque irá al final de la cola.`
+        );
+        await stepDelay(420);
+
+        highlightCodeLines('q_ins2');
+        await stepDelay(280);
+
+        if (state.nodes.length === 0) {
+          state.nodes.push(newNode);
+          highlightCodeLines(['q_ins3', 'q_ins4']);
+          setMemoryExplainer(
+            `La cola estaba vacía (<code>cabecera == null</code>), así que tanto <code>this.cabecera</code> como <code>this.finalCola</code> apuntan al nuevo vagón <code>${val}</code>.`
+          );
+          SoundFX.couple();
+          renderRailway({ index: 0, className: 'anim-enter-queue' });
+          await stepDelay(560);
+        } else {
+          const prevLast = state.nodes[state.nodes.length - 1];
+          state.activeCouplerIndex = state.nodes.length - 1;
+          state.nodes.push(newNode);
+          highlightCodeLines('q_ins6');
+          setMemoryExplainer(
+            `Enganchamos el último vagón actual (<code>${prevLast.dato}</code>) al nuevo: <code>this.finalCola.siguiente = nuevo;</code>.`
+          );
+          SoundFX.couple();
+          renderRailway({ index: state.nodes.length - 1, className: 'anim-enter-queue' });
+          await stepDelay(480);
+
+          state.activeCouplerIndex = -1;
+          highlightCodeLines('q_ins7');
+          setMemoryExplainer(
+            `Actualizamos el puntero trasero: <code>this.finalCola = nuevo;</code>. Ahora <code>finalCola</code> señala al vagón <code>${val}</code>.`
+          );
+          renderRailway();
+          await stepDelay(420);
+        }
+
+        highlightCodeLines('q_ins9');
+        logConsole(`cola.insert(${val})`, 'void (enganchado en finalCola)');
+        dom.stageStatusText.textContent = `Vagón ${val} encolado al final de la Cola.`;
+        announce(`Insert ${val} completado.`);
+      }
+
+      /* --- COLA: remove() --- */
+      async function execQueueRemove(allowEmpty = false) {
+        dom.stageStatusText.textContent = 'Ejecutando remove(): comprobando cabecera…';
+        highlightCodeLines('q_rem0', false);
+        await stepDelay(260);
+
+        highlightCodeLines('q_rem1');
+        if (state.nodes.length === 0) {
+          state.nullHit = true;
+          renderRailway();
+          setMemoryExplainer(
+            `<code>this.cabecera == null</code>: la vía de paso está vacía, así que <code>remove()</code> devuelve <code>null</code>.`
+          );
+          logConsole('cola.remove()', 'null');
+          dom.stageStatusText.textContent = 'Cola vacía: remove() devolvió null.';
+          await stepDelay(500);
+          state.nullHit = false;
+          renderRailway();
+
+          if (!allowEmpty) {
+            loseLife(
+              '¡Cola vacía en remove()!',
+              'Intentaste ejecutar remove() cuando cabecera era null. En Java devuelve null porque no queda ningún vagón que despachar.'
+            );
+            return true;
+          }
+          SoundFX.chime();
+          return false;
+        }
+
+        const firstNode = state.nodes[0];
+        state.peekingIndex = 0;
+        renderRailway();
+        highlightCodeLines('q_rem2');
+        setMemoryExplainer(
+          `Guardamos el dato del primer vagón: <code>Integer valor = ${firstNode.dato};</code> antes de darle salida.`
+        );
+        await stepDelay(450);
+
+        const firstEl = dom.wagonsChain.querySelector('[data-node-idx="0"]');
+        if (firstEl) firstEl.classList.add('anim-exit-queue');
+        SoundFX.uncouple();
+        highlightCodeLines('q_rem3');
+        const nextDesc = state.nodes.length > 1 ? `Nodo(${state.nodes[1].dato})` : 'null';
+        setMemoryExplainer(
+          `El vagón <code>${firstNode.dato}</code> sale de la estación y <code>this.cabecera</code> avanza a <code>${nextDesc}</code>.`
+        );
+        await stepDelay(480);
+
+        state.nodes.shift();
+        state.peekingIndex = -1;
+        renderRailway();
+
+        highlightCodeLines('q_rem4');
+        if (state.nodes.length === 0) {
+          setMemoryExplainer(
+            `¡Paso clave! Como <code>this.cabecera</code> quedó en <code>null</code>, también ponemos <code>this.finalCola = null;</code> para no dejar una referencia colgante.`
+          );
+          await stepDelay(560);
+        } else {
+          setMemoryExplainer(
+            `<code>this.cabecera</code> no es <code>null</code>, así que <code>finalCola</code> sigue apuntando al último vagón (<code>${state.nodes[state.nodes.length - 1].dato}</code>).`
+          );
+          await stepDelay(350);
+        }
+
+        highlightCodeLines('q_rem5');
+        logConsole('cola.remove()', String(firstNode.dato));
+        dom.stageStatusText.textContent = `Vagón ${firstNode.dato} despachado desde cabecera.`;
+        announce(`Remove completado. Valor devuelto: ${firstNode.dato}.`);
+        return false;
+      }
+
+      /* --- COLA: seek() --- */
+      async function execQueueSeek() {
+        dom.stageStatusText.textContent = 'Ejecutando seek(): inspeccionando la cabecera…';
+        highlightCodeLines('q_sk0', false);
+        await stepDelay(250);
+
+        highlightCodeLines('q_sk1');
+        if (state.nodes.length === 0) {
+          state.nullHit = true;
+          renderRailway();
+          SoundFX.chime();
+          setMemoryExplainer('<code>this.cabecera == null</code>: la cola está vacía y <code>seek()</code> devuelve <code>null</code>.');
+          logConsole('cola.seek()', 'null');
+          dom.stageStatusText.textContent = 'Cola vacía: seek() devolvió null.';
+          await stepDelay(520);
+          state.nullHit = false;
+          renderRailway();
+          return;
+        }
+
+        const val = state.nodes[0].dato;
+        state.peekingIndex = 0;
+        renderRailway();
+        SoundFX.chime();
+        highlightCodeLines('q_sk2');
+        setMemoryExplainer(
+          `<code>seek()</code> devuelve <code>this.cabecera.dato</code> (<code>${val}</code>) sin modificar <code>cabecera</code> ni <code>finalCola</code>.`
+        );
+        logConsole('cola.seek()', String(val));
+        dom.stageStatusText.textContent = `seek() devolvió ${val} sin sacar el vagón.`;
+        await stepDelay(550);
+        state.peekingIndex = -1;
+        renderRailway();
+      }
+
+      /* --- RECORRIDO COMPARTIDO: size() --- */
+      async function execTraversalSize(isStack) {
+        const p = isStack ? 's' : 'q';
+        const ptrName = isStack ? 'cima' : 'cabecera';
+        const objName = isStack ? 'pila' : 'cola';
+
+        dom.stageStatusText.textContent = 'Ejecutando size(): el inspector recorre la vía contando vagones…';
+        dom.inspectorPill.classList.add('scanning');
+        highlightCodeLines(`${p}_sz1`, false);
+        let contador = 0;
+        dom.inspectorPill.textContent = '🔍 contador = 0';
+        setMemoryExplainer(`Inicializamos <code>int contador = 0;</code> y situamos al inspector <code>Nodo actual = this.${ptrName};</code>.`);
+        await stepDelay(380);
+
+        highlightCodeLines(`${p}_sz2`);
+        await stepDelay(320);
+
+        for (let i = 0; i < state.nodes.length; i++) {
+          state.inspectingIndex = i;
+          state.activeCouplerIndex = -1;
+          renderRailway();
+          SoundFX.step(i);
+
+          highlightCodeLines(`${p}_sz3`);
+          dom.inspectorPill.textContent = `🔍 actual → Nodo(${state.nodes[i].dato}) | contador = ${contador}`;
+          setMemoryExplainer(
+            `Bucle <code>while (actual != null)</code>: el inspector está en el vagón <code>${state.nodes[i].dato}</code> (no es <code>null</code>).`
+          );
+          await stepDelay(430);
+
+          contador++;
+          highlightCodeLines(`${p}_sz4`);
+          dom.inspectorPill.textContent = `🔍 actual → Nodo(${state.nodes[i].dato}) | contador = ${contador}`;
+          setMemoryExplainer(`Incrementamos <code>contador++</code> (ahora vale <code>${contador}</code>).`);
+          await stepDelay(350);
+
+          state.activeCouplerIndex = i;
+          renderRailway();
+          highlightCodeLines(`${p}_sz5`);
+          setMemoryExplainer(`El inspector cruza el enganche: <code>actual = actual.siguiente;</code>.`);
+          await stepDelay(360);
+        }
+
+        state.inspectingIndex = -1;
+        state.activeCouplerIndex = -1;
+        state.nullHit = true;
+        renderRailway();
+        highlightCodeLines(`${p}_sz3`);
+        dom.inspectorPill.textContent = '🔍 actual == null | fin del bucle';
+        setMemoryExplainer(`El inspector llegó a la señal de vía muerta (<code>actual == null</code>): termina el bucle <code>while</code>.`);
+        await stepDelay(460);
+
+        highlightCodeLines(`${p}_sz7`);
+        SoundFX.chime();
+        logConsole(`${objName}.size()`, String(contador));
+        dom.stageStatusText.textContent = `Recorrido terminado: hay ${contador} vagón(es) en la vía.`;
+        setMemoryExplainer(`Devolvemos el recuento final: <code>return ${contador};</code>.`);
+        await stepDelay(460);
+
+        state.nullHit = false;
+        dom.inspectorPill.classList.remove('scanning');
+        dom.inspectorPill.textContent = '🔍 Nodo actual: en reposo';
+        renderRailway();
+      }
+
+      /* --- RECORRIDO COMPARTIDO: search(Integer i) --- */
+      async function execTraversalSearch(isStack, targetVal) {
+        const p = isStack ? 's' : 'q';
+        const ptrName = isStack ? 'cima' : 'cabecera';
+        const objName = isStack ? 'pila' : 'cola';
+
+        dom.stageStatusText.textContent = `Ejecutando search(${targetVal}): el inspector busca el vagón ${targetVal}…`;
+        dom.inspectorPill.classList.add('scanning');
+        highlightCodeLines(`${p}_sr1`, false);
+        setMemoryExplainer(`Colocamos el puntero auxiliar <code>Nodo actual = this.${ptrName};</code> para buscar el entero <code>${targetVal}</code>.`);
+        await stepDelay(380);
+
+        for (let i = 0; i < state.nodes.length; i++) {
+          const cur = state.nodes[i];
+          state.inspectingIndex = i;
+          state.activeCouplerIndex = -1;
+          renderRailway();
+          SoundFX.step(i);
+
+          highlightCodeLines(`${p}_sr2`);
+          dom.inspectorPill.textContent = `🔍 actual → Nodo(${cur.dato}) | ¿${cur.dato} == ${targetVal}?`;
+          setMemoryExplainer(`Entramos en <code>while (actual != null)</code> sobre el vagón <code>${cur.dato}</code>.`);
+          await stepDelay(380);
+
+          highlightCodeLines(`${p}_sr3`);
+          if (cur.dato === targetVal) {
+            state.foundIndex = i;
+            renderRailway();
+            SoundFX.chime();
+            dom.inspectorPill.textContent = `✅ ¡Encontrado! ${cur.dato}.equals(${targetVal}) == true`;
+            setMemoryExplainer(
+              `¡Coincidencia! <code>actual.dato.equals(${targetVal})</code> es <code>true</code>, así que devolvemos <code>true</code> de inmediato sin recorrer más vagones.`
+            );
+            logConsole(`${objName}.search(${targetVal})`, 'true');
+            dom.stageStatusText.textContent = `¡Vagón ${targetVal} encontrado! search(${targetVal}) devolvió true.`;
+            await stepDelay(720);
+
+            resetVisualPointers();
+            dom.inspectorPill.classList.remove('scanning');
+            dom.inspectorPill.textContent = '🔍 Nodo actual: en reposo';
+            renderRailway();
+            return;
+          }
+
+          setMemoryExplainer(`<code>${cur.dato}</code> no es igual a <code>${targetVal}</code>. Avanzamos al siguiente vagón.`);
+          await stepDelay(360);
+
+          state.activeCouplerIndex = i;
+          renderRailway();
+          highlightCodeLines(`${p}_sr4`);
+          await stepDelay(340);
+        }
+
+        state.inspectingIndex = -1;
+        state.activeCouplerIndex = -1;
+        state.nullHit = true;
+        renderRailway();
+        highlightCodeLines(`${p}_sr6`);
+        SoundFX.chime();
+        dom.inspectorPill.textContent = '🔍 actual == null → no encontrado (false)';
+        setMemoryExplainer(
+          `El inspector llegó hasta <code>null</code> sin encontrar el <code>${targetVal}</code>. El método devuelve <code>false</code>.`
+        );
+        logConsole(`${objName}.search(${targetVal})`, 'false');
+        dom.stageStatusText.textContent = `Vagón ${targetVal} no está en el tren. search(${targetVal}) devolvió false.`;
+        await stepDelay(620);
+
+        state.nullHit = false;
+        dom.inspectorPill.classList.remove('scanning');
+        dom.inspectorPill.textContent = '🔍 Nodo actual: en reposo';
+        renderRailway();
+      }
+
+      /* --- RECORRIDO COMPARTIDO: toString() --- */
+      async function execTraversalToString(isStack) {
+        const p = isStack ? 's' : 'q';
+        const ptrName = isStack ? 'cima' : 'cabecera';
+        const objName = isStack ? 'pila' : 'cola';
+        const emptyMsg = isStack ? 'Empty stack' : 'Empty queue';
+
+        dom.stageStatusText.textContent = 'Ejecutando toString(): construyendo representación en texto…';
+        highlightCodeLines(`${p}_ts1`, false);
+
+        if (state.nodes.length === 0) {
+          state.nullHit = true;
+          renderRailway();
+          SoundFX.chime();
+          setMemoryExplainer(
+            `Como <code>this.${ptrName} == null</code>, el método devuelve directamente la cadena <code>"${emptyMsg}"</code>.`
+          );
+          logConsole(`${objName}.toString()`, `"${emptyMsg}"`);
+          dom.stageStatusText.textContent = `Tren vacío: toString() devolvió "${emptyMsg}".`;
+          await stepDelay(620);
+          state.nullHit = false;
+          renderRailway();
+          return;
+        }
+
+        dom.inspectorPill.classList.add('scanning');
+        highlightCodeLines([`${p}_ts2`, `${p}_ts3`]);
+        setMemoryExplainer(`Creamos un <code>StringBuilder sb</code> y situamos <code>Nodo actual = this.${ptrName};</code>.`);
+        await stepDelay(380);
+
+        const parts = [];
+        for (let i = 0; i < state.nodes.length; i++) {
+          const cur = state.nodes[i];
+          state.inspectingIndex = i;
+          state.activeCouplerIndex = -1;
+          renderRailway();
+          SoundFX.step(i);
+
+          highlightCodeLines(`${p}_ts4`);
+          await stepDelay(280);
+
+          parts.push(String(cur.dato));
+          highlightCodeLines([`${p}_ts5`, `${p}_ts6`]);
+          dom.inspectorPill.textContent = `🔍 sb = "${parts.join(' -> ')}"`;
+          setMemoryExplainer(`Añadimos <code>${cur.dato}</code> al <code>StringBuilder</code>${i < state.nodes.length - 1 ? ' seguido de <code>" -> "</code>' : ''}.`);
+          await stepDelay(420);
+
+          state.activeCouplerIndex = i;
+          renderRailway();
+          highlightCodeLines(`${p}_ts7`);
+          await stepDelay(300);
+        }
+
+        state.inspectingIndex = -1;
+        state.activeCouplerIndex = -1;
+        state.nullHit = true;
+        renderRailway();
+        const resultStr = parts.join(' -> ');
+
+        highlightCodeLines(`${p}_ts9`);
+        SoundFX.chime();
+        setMemoryExplainer(`Fin del recorrido (<code>actual == null</code>). Devolvemos <code>"${resultStr}"</code>.`);
+        logConsole(`${objName}.toString()`, `"${resultStr}"`);
+        dom.stageStatusText.textContent = `toString() devolvió "${resultStr}".`;
+        await stepDelay(580);
+
+        state.nullHit = false;
+        dom.inspectorPill.classList.remove('scanning');
+        dom.inspectorPill.textContent = '🔍 Nodo actual: en reposo';
+        renderRailway();
+      }
+
+      /* ----------------------------------------------------------------------
+         11. CAMBIO DE MODOS, ESTRUCTURAS Y CONTROLES DE ACCESIBILIDAD
+         ---------------------------------------------------------------------- */
+      function switchMode(newMode) {
+        if (state.busy) return;
+        state.mode = newMode;
+        const isMissions = newMode === 'missions';
+        dom.btnModeSandbox.setAttribute('aria-pressed', String(!isMissions));
+        dom.btnModeMissions.setAttribute('aria-pressed', String(isMissions));
+
+        dom.sandboxSelectorCard.hidden = isMissions;
+        dom.missionPanel.hidden = !isMissions;
+        dom.btnClearTrack.disabled = isMissions;
+
+        hideFeedback();
+        if (isMissions) {
+          loadMission(state.currentMissionIdx);
+        } else {
+          resetVisualPointers();
+          renderOperationsDeck();
+          renderCodePanel();
+          renderRailway();
+          dom.stageStatusText.textContent = 'Modo Laboratorio Libre: prueba libremente cualquier método Java.';
+          setMemoryExplainer(
+            state.structure === 'stack'
+              ? 'Laboratorio Libre con <code>IntegerStack</code> (LIFO). Prueba <code>push</code>, <code>pop</code>, <code>top</code>, <code>size</code>, <code>search</code> y <code>toString</code>.'
+              : 'Laboratorio Libre con <code>IntegerQueue</code> (FIFO). Prueba <code>insert</code>, <code>remove</code>, <code>seek</code>, <code>size</code>, <code>search</code> y <code>toString</code>.'
+          );
+        }
+      }
+
+      function switchStructure(newStruct) {
+        if (state.busy || state.structure === newStruct) return;
+        state.structure = newStruct;
+        state.codeTab = 'struct';
+        state.nodes = [];
+        resetVisualPointers();
+        hideFeedback();
+
+        dom.btnStructStack.setAttribute('aria-pressed', String(newStruct === 'stack'));
+        dom.btnStructQueue.setAttribute('aria-pressed', String(newStruct === 'queue'));
+
+        renderOperationsDeck();
+        renderCodePanel();
+        renderRailway();
+        dom.stageStatusText.textContent = newStruct === 'stack'
+          ? 'Has cambiado a Pila (IntegerStack - LIFO). Vía lista.'
+          : 'Has cambiado a Cola (IntegerQueue - FIFO). Vía lista.';
+        setMemoryExplainer(
+          newStruct === 'stack'
+            ? 'Nueva instancia de <code>IntegerStack</code>: <code>this.cima</code> apunta a <code>null</code>.'
+            : 'Nueva instancia de <code>IntegerQueue</code>: <code>this.cabecera</code> y <code>this.finalCola</code> apuntan a <code>null</code>.'
+        );
+      }
+
+      /* Modales */
+      function openModal({ emoji, title, text, tip, actions }) {
+        dom.modalEmoji.textContent = emoji;
+        dom.modalTitle.textContent = title;
+        dom.modalText.textContent = text;
+        dom.modalTip.textContent = tip;
+        dom.modalActions.innerHTML = '';
+        actions.forEach((act) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `modal-btn ${act.primary ? '' : 'secondary'}`;
+          btn.textContent = act.label;
+          btn.addEventListener('click', act.onClick);
+          dom.modalActions.appendChild(btn);
+        });
+        dom.modalBackdrop.classList.add('open');
+        const firstBtn = dom.modalActions.querySelector('button');
+        if (firstBtn) firstBtn.focus();
+      }
+
+      function closeModal() {
+        dom.modalBackdrop.classList.remove('open');
+      }
+
+      /* ----------------------------------------------------------------------
+         12. EVENT LISTENERS E INICIALIZACIÓN
+         ---------------------------------------------------------------------- */
+      dom.btnModeSandbox.addEventListener('click', () => switchMode('sandbox'));
+      dom.btnModeMissions.addEventListener('click', () => switchMode('missions'));
+      dom.btnStructStack.addEventListener('click', () => switchStructure('stack'));
+      dom.btnStructQueue.addEventListener('click', () => switchStructure('queue'));
+
+      dom.btnResetMission.addEventListener('click', () => {
+        if (state.busy) return;
+        loadMission(state.currentMissionIdx);
+      });
+
+      dom.btnUnlockAll.addEventListener('click', () => {
+        state.unlockedAll = !state.unlockedAll;
+        dom.btnUnlockAll.setAttribute('aria-pressed', String(state.unlockedAll));
+        dom.btnUnlockAll.textContent = state.unlockedAll ? '🔓 Todas visibles' : '🔓 Ver todas';
+        renderMissionPanel();
+      });
+
+      dom.btnSpeed.addEventListener('click', () => {
+        state.slowMode = !state.slowMode;
+        dom.btnSpeed.setAttribute('aria-pressed', String(state.slowMode));
+        dom.btnSpeed.textContent = state.slowMode ? '🐢 Paso lento: ON' : '🐢 Paso lento: OFF';
+      });
+
+      dom.btnClearTrack.addEventListener('click', () => {
+        if (state.busy || state.mode === 'missions') return;
+        state.nodes = [];
+        resetVisualPointers();
+        clearCodeHighlights();
+        hideFeedback();
+        renderRailway();
+        dom.stageStatusText.textContent = 'Vía vaciada. Todos los punteros vuelven a apuntar a null.';
+        setMemoryExplainer(
+          state.structure === 'stack'
+            ? 'Vía reiniciada: <code>this.cima = null;</code>.'
+            : 'Vía reiniciada: <code>this.cabecera = null; this.finalCola = null;</code>.'
+        );
+      });
+
+      // Selector de tamaño de fuente (16px, 19px, 22px, 26px)
+      dom.fontButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const size = btn.dataset.font;
+          dom.html.setAttribute('data-font-size', size);
+          dom.fontButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          announce(`Tamaño de letra cambiado a ${btn.title}`);
+        });
+      });
+
+      // Alto Contraste
+      dom.btnContrast.addEventListener('click', () => {
+        const isHigh = dom.html.getAttribute('data-contrast') === 'high';
+        dom.html.setAttribute('data-contrast', isHigh ? 'normal' : 'high');
+        dom.btnContrast.setAttribute('aria-pressed', String(!isHigh));
+        announce(isHigh ? 'Alto contraste desactivado' : 'Alto contraste activado');
+      });
+
+      // Sonido Web Audio API
+      dom.btnSound.addEventListener('click', () => {
+        const next = !SoundFX.isEnabled();
+        SoundFX.setEnabled(next);
+        dom.btnSound.setAttribute('aria-pressed', String(next));
+        dom.btnSound.textContent = next ? '🔊 Sonido' : '🔇 Silencio';
+        if (next) SoundFX.chime();
+      });
+
+      // Chips de valores rápidos y botón aleatorio
+      dom.quickChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          dom.inputValor.value = chip.dataset.val;
+        });
+      });
+      dom.btnRandomVal.addEventListener('click', () => {
+        dom.inputValor.value = Math.floor(Math.random() * 90) + 10;
+      });
+
+      // Pestañas del panel de código Java
+      dom.tabCodeStruct.addEventListener('click', () => {
+        state.codeTab = 'struct';
+        renderCodePanel();
+      });
+      dom.tabCodeNodo.addEventListener('click', () => {
+        state.codeTab = 'nodo';
+        renderCodePanel();
+      });
+
+      // Cerrar modal con Escape solo si no es Game Over
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dom.modalBackdrop.classList.contains('open') && state.lives > 0) {
+          closeModal();
+        }
+      });
+
+      // Arranque inicial con 2 vagones de ejemplo en Laboratorio Libre
+      state.nodes = [createNodeObj(20), createNodeObj(10)];
+      renderHUD();
+      renderOperationsDeck();
+      renderCodePanel();
+      renderRailway();
+      logConsole('new IntegerStack() + push(10), push(20)', '2 vagones listos');
+    })();
+  </script>
+</body>
+</html>
